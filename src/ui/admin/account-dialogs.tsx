@@ -68,11 +68,14 @@ export function ResetDialog({ person, onClose }: Props) {
   return (
     <Sheet
       key="ask"
+      locked={isBusy}
       title={`Reset password for ${person.name}`}
       onClose={onClose}
       foot={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button disabled={isBusy} onClick={onClose}>
+            Cancel
+          </Button>
           <Button
             kind="primary"
             busy={isBusy}
@@ -118,11 +121,14 @@ export function DeleteDialog({ person, onClose, onDeleted }: Props & { onDeleted
 
   return (
     <Sheet
+      locked={isBusy}
       title={`Delete ${person.name}?`}
       onClose={onClose}
       foot={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button disabled={isBusy} onClick={onClose}>
+            Cancel
+          </Button>
           <Button kind="danger" type="submit" form="delete-form" disabled={!isSame} busy={isBusy}>
             Delete user
           </Button>
@@ -159,11 +165,14 @@ export function InviteDialog({ code, onClose }: { code: string; onClose: () => v
   const { run, isBusy } = useAdminAction();
   return (
     <Sheet
+      locked={isBusy}
       title="Change the invite code?"
       onClose={onClose}
       foot={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button disabled={isBusy} onClick={onClose}>
+            Cancel
+          </Button>
           <Button
             kind="primary"
             busy={isBusy}

@@ -1,5 +1,5 @@
 import { INVITE_CODE_GROUPS, logInKey } from "./accounts";
-import type { AccountStore, Attempts, CurrentUser, Secrets } from "./ports";
+import type { AccountStore, Attempts, Clock, CurrentUser, Secrets } from "./ports";
 
 type Admin = Pick<CurrentUser, "id" | "role">;
 export type AdminResult<T = object> = ({ problem?: undefined } & T) | { problem: string };
@@ -12,10 +12,12 @@ export function createUserAdmin({
   store,
   secrets,
   attempts,
+  clock,
 }: {
   store: AccountStore;
   secrets: Secrets;
   attempts: Attempts;
+  clock: Clock;
 }) {
   function checkAdmin(admin: Admin) {
     if (admin.role !== "admin") throw new Error("Only an admin can do this.");
@@ -56,7 +58,7 @@ export function createUserAdmin({
 
     setActive: (admin: Admin, id: string, isActive: boolean) =>
       changeUser(admin, id, isActive ? "enable" : "disable", (saved) =>
-        saved.setActive(id, isActive),
+        saved.setActive(id, isActive, clock.now()),
       ),
 
     remove: (admin: Admin, id: string, typedUsername: string) =>

@@ -41,9 +41,10 @@ export function LeaveSheet({ onClose }: { onClose: () => void }) {
   function save(event: FormEvent) {
     event.preventDefault();
     if (!canSave) return;
+    const was = rules.savedDay(me, date);
     const isSaved = change({
       decide: (person, moment) => rules.markLeave(person, moment, date, size),
-      send: () => markLeave(date, size),
+      send: () => markLeave(date, size, was),
       message: `Leave marked for ${formatDate(date)}`,
     });
     if (isSaved) onClose();

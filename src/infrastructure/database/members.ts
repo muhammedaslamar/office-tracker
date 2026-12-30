@@ -3,7 +3,7 @@ import { type Change, reverseOf } from "@/application/change";
 import type { Clock, Member, Members } from "@/application/ports";
 import { addDays, firstDayOf, type IsoDate, lastDayOf, monthOf } from "@/domain/calendar-date";
 import type { Entry } from "@/domain/day";
-import { minutesOn, toInstant } from "@/domain/local-time";
+import { minutesOn, toInstant, toLocal } from "@/domain/local-time";
 import { workDateAt } from "@/domain/work-date";
 import type { Database, Transaction } from "./connect";
 import { attendance, lastChange, limitVersion, shiftVersion, specialDay, user } from "./schema";
@@ -107,13 +107,14 @@ async function loadMembers(
     byUser(specialDays),
     byUser(entries),
   ];
-  return rows.map(({ id, name, username, timeZone, isActive, joined }) => ({
+  return rows.map(({ id, name, username, timeZone, isActive, disabledAt, joined }) => ({
     id,
     name,
     username,
     timeZone,
     isActive,
     joined,
+    ...(disabledAt && { disabledOn: toLocal(disabledAt, timeZone).date }),
     schedule: {
       shifts: shiftsOf(id).map(({ from, week }) => ({ from, week })),
       limits: limitsOf(id).map(({ from, minutes }) => ({ from, minutes })),

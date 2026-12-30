@@ -18,7 +18,18 @@ export interface DayInput {
 }
 export type SavedDay = Pick<Entry, "in" | "out" | "leave">;
 
-const isSameDay = (a: SavedDay = {}, b: SavedDay = {}) =>
+export function savedDay(person: Person, date: IsoDate): SavedDay {
+  const { in: start, out: end, leave } = person.entries[date] ?? {};
+  return { in: start, out: end, leave };
+}
+
+/* Saving can replace the whole day, so a punch from another phone would be lost. */
+function changeProblem(person: Person, date: IsoDate, was?: SavedDay): string | undefined {
+  if (was && !isSameDay(was, savedDay(person, date)))
+    return `${formatDate(date)} was changed on another device. Check it again.`;
+}
+
+const isSameDay = (a: SavedDay, b: SavedDay) =>
   a.in === b.in && a.out === b.out && a.leave === b.leave;
 
 export interface DayProblems {
@@ -86,9 +97,8 @@ export function readDayInput(
 }
 
 export function saveDay(person: Person, now: Now, input: DayInput): Outcome {
-  /* Saving replaces the whole day, so a punch from another phone would be lost. */
-  if (input.was && !isSameDay(input.was, person.entries[input.date]))
-    return { problem: `${formatDate(input.date)} was changed on another device. Check it again.` };
+  const changed = changeProblem(person, input.date, input.was);
+  if (changed) return { problem: changed };
   if (input.leave && !shiftOn(person.schedule, input.date))
     return { problem: `${formatDate(input.date)} is a day off. You do not need leave.` };
   const { entry, problems } = readDayInput(person, now, input);
@@ -96,9 +106,15 @@ export function saveDay(person: Person, now: Now, input: DayInput): Outcome {
   return problem ? { problem } : { change: entryChange(person, now, input.date, entry) };
 }
 
-export function markLeave(person: Person, now: Now, date: IsoDate, leave: Leave): Outcome {
+export function markLeave(
+  person: Person,
+  now: Now,
+  date: IsoDate,
+  leave: Leave,
+  was?: SavedDay,
+): Outcome {
   const special = person.schedule.specialDays[date];
-  const problem = dateProblem(person, now, date);
+  const problem = dateProblem(person, now, date) ?? changeProblem(person, date, was);
   if (problem) return { problem };
   if (special?.kind === "holiday")
     return {

@@ -84,7 +84,7 @@ export interface AccountStore {
   rename(id: string, name: string, username: string): Promise<boolean>;
   finishSetup(id: string): Promise<void>;
   /** A disabled account is logged out everywhere. */
-  setActive(id: string, isActive: boolean): Promise<void>;
+  setActive(id: string, isActive: boolean, at: Date): Promise<void>;
   remove(id: string): Promise<void>;
   list(): Promise<AccountRow[]>;
   hasAdmin(): Promise<boolean>;

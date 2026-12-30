@@ -35,7 +35,7 @@ async function start() {
     store,
     members: createMembers(db, clock),
     accounts: createAccounts({ store, sessions, secrets, attempts, clock }),
-    userAdmin: createUserAdmin({ store, secrets, attempts }),
+    userAdmin: createUserAdmin({ store, secrets, attempts, clock }),
   };
 }
 

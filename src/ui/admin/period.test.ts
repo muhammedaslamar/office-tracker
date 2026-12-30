@@ -13,6 +13,15 @@ describe("the period in an address", () => {
     expect(periodName(monthPeriod("2026-05"))).toBe("May 2026");
   });
 
+  it("stays between the first date of the person and today", () => {
+    const limited = (query: string) =>
+      readPeriod(Object.fromEntries(new URLSearchParams(query)), "2026-06-17", "2026-06-01");
+    const all = { month: null, from: "2026-06-01", to: "2026-06-17" };
+    expect(limited("?from=2026-05-01&to=2026-06-18")).toEqual(all);
+    expect(limited("?month=2026-05")).toEqual(monthPeriod("2026-06"));
+    expect(limited("?from=2026-05-01&to=2026-05-20")).toEqual(monthPeriod("2026-06"));
+  });
+
   it("is the current month when it is wrong", () => {
     for (const query of [
       "",
@@ -20,7 +29,7 @@ describe("the period in an address", () => {
       "?month=2026-07",
       "?month=0001-01",
       "?from=2026-06-12&to=2026-06-01",
-      "?from=2026-06-12&to=2027-01-01",
+      "?from=2026-07-12&to=2027-01-01",
       "?from=x&to=y",
     ])
       expect(read(query)).toEqual(monthPeriod("2026-06"));

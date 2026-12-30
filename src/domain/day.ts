@@ -15,6 +15,8 @@ export interface Person {
   joined: IsoDate;
   schedule: Schedule;
   entries: Record<IsoDate, Entry>;
+  /** From this date on nobody waits for punches, because the account is disabled. */
+  disabledOn?: IsoDate;
 }
 
 /**
@@ -63,6 +65,8 @@ export function readDay(person: Person, date: IsoDate, now: Now): Day {
   if (special?.kind === "holiday") return { ...day, status: "holiday" };
   /* Earlier days of the first month can be filled in, but nobody has to. */
   if (date < person.joined && !hasPunch && !entry.leave) return { ...day, status: "none" };
+  if (person.disabledOn && date >= person.disabledOn && !hasPunch)
+    return { ...day, status: "none" };
   if (!shift) return { ...day, status: hasPunch ? workedStatus(day, now) : "off" };
   if (entry.leave === "full") return { ...day, status: "leave" };
   if (!hasPunch) return { ...day, status: statusWithoutPunch(day, shift, now) };

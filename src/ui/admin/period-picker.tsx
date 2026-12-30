@@ -16,15 +16,19 @@ interface Dates {
   to: string;
 }
 type Edge = keyof Dates;
+type Errors = Partial<Record<Edge, string>>;
 
-function findError(dates: Dates, edge: Edge, first: IsoDate, last: IsoDate): string | undefined {
-  const isAllowed = (date: string) => isWhole(date) && date >= first && date <= last;
-  if (!isAllowed(dates[edge])) return `Use ${formatShortDate(first)} to ${formatShortDate(last)}`;
-  const other = edge === "from" ? dates.to : dates.from;
-  if (!isAllowed(other) || dates.from <= dates.to) return undefined;
-  return edge === "from"
-    ? `Must be on or before ${formatShortDate(dates.to)}`
-    : `Must be on or after ${formatShortDate(dates.from)}`;
+/** What is wrong with each date. When the order is wrong, the date that was typed last says so. */
+function findErrors(dates: Dates, typedLast: Edge, first: IsoDate, last: IsoDate): Errors {
+  const check = (date: string) =>
+    isWhole(date) && date >= first && date <= last
+      ? undefined
+      : `Use ${formatShortDate(first)} to ${formatShortDate(last)}`;
+  const errors = { from: check(dates.from), to: check(dates.to) };
+  if (errors.from || errors.to || dates.from <= dates.to) return errors;
+  return typedLast === "from"
+    ? { from: `Must be on or before ${formatShortDate(dates.to)}` }
+    : { to: `Must be on or after ${formatShortDate(dates.from)}` };
 }
 
 /**
@@ -45,18 +49,26 @@ export function usePeriodPicker({
   onChange: (period: Period) => void;
 }) {
   const [typed, setTyped] = useState<Dates | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<Edge, string>>>({});
+  const [errors, setErrors] = useState<Errors>({});
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  /* A link can open other dates while this page still holds typed ones. */
+  const [shown, setShown] = useState(period);
+  if (shown.from !== period.from || shown.to !== period.to) {
+    setShown(period);
+    if (typed && (typed.from !== period.from || typed.to !== period.to)) {
+      setTyped(null);
+      setErrors({});
+    }
+  }
 
   const dates = typed ?? { from: period.from, to: period.to < today ? period.to : today };
   const isCustom = typed !== null || period.month === null;
   const check = (next: Dates, edge: Edge) => {
-    const error = findError(next, edge, first, today);
-    const other: Edge = edge === "from" ? "to" : "from";
-    const isOtherWrong = Boolean(error) || Boolean(findError(next, other, first, today));
-    setErrors({ ...(isOtherWrong && errors[other] && { [other]: errors[other] }), [edge]: error });
-    return !isOtherWrong;
+    const found = findErrors(next, edge, first, today);
+    setErrors(found);
+    return !found.from && !found.to;
   };
 
   function type(edge: Edge, value: string) {

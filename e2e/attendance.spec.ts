@@ -35,6 +35,7 @@ test("punch in, undo, punch in again and correct the time", async ({ page }) => 
   await expect(sheet.getByText("5 min late").first()).toBeVisible();
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(sheet).toBeHidden();
+  await expect(toast(page, /^(Saved|Wed 17 June saved)/)).toBeVisible();
   await page.reload();
   await expect(today.getByText("5 min late")).toBeVisible();
   await expect(page.getByText("115 of 120 min")).toBeVisible();
@@ -222,17 +223,11 @@ test("a punch-out from another device is not lost", async ({ page, context }) =>
   await expect(page.locator("[data-time=out]")).toContainText(/9:4\d am/);
 });
 
-test("after a logout in another tab, a tap goes to the login page", async ({
-  page,
-  context,
-  errors,
-}) => {
+test("after a logout in another tab, a tap goes to the login page", async ({ page }) => {
   await join(page);
-  await context.clearCookies();
+  await page.context().clearCookies();
   await page.getByRole("button", { name: "Punch in", exact: true }).last().click();
   await expect(page).toHaveURL("/login");
-  /* Next.js was still loading other pages in the background, and they are closed now. */
-  errors.length = 0;
 });
 
 test("a lost connection saves nothing and says so", async ({ page, context, errors }) => {

@@ -95,6 +95,6 @@ export function describeDates(days: Day[]): string {
   const names = days
     .map((day) => day.date)
     .sort()
-    .map(formatDate);
+    .map((date) => formatDate(date));
   return names.length > 2 ? `${names[0]} to ${names.at(-1)}` : names.join(" and ");
 }

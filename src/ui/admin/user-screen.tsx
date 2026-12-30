@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { type PersonNow } from "@/application/admin-people";
 import type { Member } from "@/application/ports";
@@ -29,7 +30,7 @@ import {
   TimeOrNone,
   useCountMessage,
 } from "./parts";
-import { type Period, periodQuery } from "./period";
+import { type Period, hasManyYears, periodQuery, readPeriod } from "./period";
 import { usePeriodPicker } from "./period-picker";
 import { changeSort, type Columns, sortRows } from "./sorting";
 
@@ -41,17 +42,12 @@ const BackToUsers = () => (
 );
 
 /** The full record of one person. View only. */
-export function UserScreen({
-  member,
-  serverTime,
-  period: start,
-}: {
-  member: Member;
-  serverTime: number;
-  period: Period;
-}) {
-  const [period, setPeriod] = useState(start);
+export function UserScreen({ member, serverTime }: { member: Member; serverTime: number }) {
   const now = workDateAt(member, new Date(serverTime));
+  const first = firstDateOf(member);
+  /* The address holds the period, because Next.js can show this page again for another link. */
+  const params = Object.fromEntries(useSearchParams());
+  const period = readPeriod(params, now.today, first);
   const report = reportFor(member, period.from, period.to, now);
   const days = report.days.filter((day) => day.date <= now.today && day.status !== "none");
   useCountMessage(plural(days.length, "day"));
@@ -59,13 +55,10 @@ export function UserScreen({
   const { select, fields, isWrong } = usePeriodPicker({
     id: "user",
     period,
-    first: firstDateOf(member),
+    first,
     today: now.today,
-    onChange: (next) => {
-      setPeriod(next);
-      /* The data is here already, so only the address changes. */
-      history.replaceState(null, "", periodQuery(next));
-    },
+    /* The data is here already, so only the address changes. */
+    onChange: (next) => history.replaceState(null, "", periodQuery(next)),
   });
   const { from, to } = period;
 
@@ -96,7 +89,7 @@ export function UserScreen({
       </header>
       <Facts one={{ person: member, now }} period={period} report={report} />
       <div className="user-columns" data-live="columns">
-        <DayByDay key={`${from} ${to}`} days={days} />
+        <DayByDay key={`${from} ${to}`} days={days} withYear={hasManyYears(period)} />
         <div className="user-side">
           {report.cuts.map((cut) => (
             <CutReason key={cut.date} cut={cut} who={firstNameOf(member.name)} />
@@ -163,7 +156,7 @@ const COLUMNS: Column[] = [
 ];
 const VALUES: Columns<Day> = { date: (day) => day.date, late: (day) => day.late || null };
 
-function DayByDay({ days }: { days: Day[] }) {
+function DayByDay({ days, withYear }: { days: Day[]; withYear: boolean }) {
   const [isLateOnly, setLateOnly] = useState(false);
   const [sort, setSort] = useState<Sort>({ key: "date", direction: "descending" });
   const shown = days.filter((day) => !isLateOnly || day.late > 0).reverse();
@@ -186,7 +179,7 @@ function DayByDay({ days }: { days: Day[] }) {
           />
           <tbody>
             {sortRows(shown, sort, VALUES).map((day) => (
-              <DayRow key={day.date} day={day} />
+              <DayRow key={day.date} day={day} withYear={withYear} />
             ))}
           </tbody>
         </table>
@@ -205,11 +198,11 @@ function DayByDay({ days }: { days: Day[] }) {
   );
 }
 
-function DayRow({ day }: { day: Day }) {
+function DayRow({ day, withYear }: { day: Day; withYear: boolean }) {
   const isQuiet = ["off", "holiday"].includes(day.status);
   return (
     <tr className={isQuiet ? "is-quiet" : undefined}>
-      <td className="cell-name">{formatDate(day.date)}</td>
+      <td className="cell-name">{formatDate(day.date, withYear)}</td>
       <td className="is-number">
         <TimeOrNone time={day.in} />
       </td>

@@ -41,5 +41,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|.*\\.(?:png|ico|svg|webmanifest)$).*)"],
+  matcher: [
+    {
+      source: "/((?!_next/|.*\\.(?:png|ico|svg|webmanifest)$).*)",
+      /* Data that Next.js loads in the background is no page. It is protected by the page itself. */
+      missing: [{ type: "header", key: "next-router-prefetch" }],
+    },
+  ],
 };

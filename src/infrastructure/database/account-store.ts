@@ -131,9 +131,12 @@ export function createAccountStore(db: Database | Transaction): AccountStore {
       await db.update(user).set({ isSetUp: true }).where(eq(user.id, id));
     },
 
-    setActive: (id, isActive) =>
+    setActive: (id, isActive, at) =>
       db.transaction(async (tx) => {
-        await tx.update(user).set({ isActive }).where(eq(user.id, id));
+        await tx
+          .update(user)
+          .set({ isActive, disabledAt: isActive ? null : at })
+          .where(eq(user.id, id));
         if (!isActive) await tx.delete(session).where(eq(session.userId, id));
       }),
 

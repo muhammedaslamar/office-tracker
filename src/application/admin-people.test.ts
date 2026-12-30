@@ -28,7 +28,11 @@ function member(name: string, values: Partial<Member> & Parameters<typeof makePe
 const ana = member("Ana", {
   entries: { "2026-06-15": punched("9:50"), "2026-06-16": punched("9:20") },
 });
-const ben = member("Ben", { isActive: false, entries: { "2026-06-15": { leave: "full" } } });
+const ben = member("Ben", {
+  isActive: false,
+  disabledOn: "2026-06-17",
+  entries: { "2026-06-15": { leave: "full" } },
+});
 /* 9:41 am on Wednesday 17 June 2026 in Dubai. */
 const people = peopleAt([ana, ben], new Date("2026-06-17T05:41:00Z"));
 const find = (filters: Partial<RecordFilters> = {}) =>
@@ -46,6 +50,14 @@ describe("attendance records", () => {
       "Ana 15 late",
       "Ben 15 leave",
     ]);
+  });
+
+  it("end when a person is disabled", () => {
+    const [later] = peopleAt([ben], new Date("2026-08-31T05:00:00Z"));
+    const august = { from: "2026-08-01", to: "2026-08-31" };
+    expect(findRecords([later], august, NO_FILTERS)).toEqual([]);
+    expect(summarizePeople([later], "2026-08", "")[0].summary.missingDays).toBe(0);
+    expect(summarizePeople([later], "2026-06", "")[0].summary.missingDays).toBe(1);
   });
 
   it("can be filtered", () => {

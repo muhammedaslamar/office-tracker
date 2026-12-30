@@ -1,6 +1,6 @@
 # Plan
 
-How Office Tracker is built, checked, put online and kept safe. Nothing here starts until the owner says "start".
+How Office Tracker is built, checked, put online and kept safe. Steps 1 to 4 are done. Step 5 waits for the owner.
 
 ## 1. Tech stack
 
@@ -127,7 +127,8 @@ There is no public "become admin" page, and no default password.
 1. After the online database is ready, the owner runs `npm run admin:create` on their own computer.
 2. The command asks for a name, a username and a password. The password is hidden while typing.
 3. It saves the admin in the online database. It stops if an admin already exists.
-4. The owner logs in on the website, then copies the invite code from Admin, Users.
+4. The owner logs in on the website and sets their working hours, because the admin is also a normal user. Then they
+   copy the invite code from Admin panel, Users.
 
 If the admin forgets the password, they use their recovery code, or the owner runs `npm run admin:reset`. Both
 commands need the database key, which only the owner has.

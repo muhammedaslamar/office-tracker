@@ -56,7 +56,8 @@ Made for a desktop first, with a side menu and wide tables. It also opens on a p
 - User page: calendar, shift and full report of one user.
 - Excel download for one user or all users, with the punch times.
 - Users: search, disable or delete a user, reset a password, change the invite code.
-- The admin can view attendance but not change it.
+- The admin can view the attendance of others but not change it.
+- The admin is also a normal user, with own attendance and one account for both.
 
 ## Rules
 

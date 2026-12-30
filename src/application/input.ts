@@ -16,17 +16,19 @@ const clockInput = z
   .max(MINUTES_IN_DAY - 1);
 export const leaveInput = z.enum(["full", "first", "second"]);
 
+/* Saved times can be on the day before or after, so they are not clock times. */
+export const savedDayInput = z.object({
+  in: z.number().int().optional(),
+  out: z.number().int().optional(),
+  leave: leaveInput.optional(),
+});
+
 export const dayInput = z.strictObject({
   date: dateInput,
   in: clockInput.optional(),
   out: clockInput.optional(),
   leave: leaveInput.optional(),
-  /* Saved times can be on the day before or after, so they are not clock times. */
-  was: z.object({
-    in: z.number().int().optional(),
-    out: z.number().int().optional(),
-    leave: leaveInput.optional(),
-  }),
+  was: savedDayInput,
 });
 
 const shiftInput = z
@@ -125,11 +127,11 @@ export const rangeInput = z
   });
 
 /* What an admin asks for */
-export const idInput = z.string().min(1).max(100);
+export const idInput = z.uuid();
 export const monthInput = z.string().refine(isIsoMonth);
 const query = z.string().max(100);
 export const recordFiltersInput = z.object({
-  person: idInput,
+  person: z.union([z.literal("all"), idInput]),
   status: z.enum(RECORD_STATUSES.map(([key]) => key)),
   query,
   isLateOnly: z.boolean(),

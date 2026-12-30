@@ -99,6 +99,13 @@ describe("leave", () => {
     });
   });
 
+  it("does not remove a punch that this phone did not know about", () => {
+    const me = withToday({ in: at("9:44") });
+    const mark = (was: Entry) => markLeave(me, now(TODAY, "10:00"), TODAY, "full", was).problem;
+    expect(mark({})).toMatch("changed on another device");
+    expect(mark({ in: at("9:44") })).toBeUndefined();
+  });
+
   it("is not needed on days off", () => {
     expect(markLeave(person(), now(TODAY), "2026-06-20", "full").problem).toMatch("week off");
     const specialDays = { "2026-06-18": { kind: "holiday" as const, name: "Spring Day" } };

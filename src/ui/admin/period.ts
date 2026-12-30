@@ -28,16 +28,28 @@ export const periodName = (period: Period) =>
 export const periodQuery = ({ month, from, to }: Period) =>
   month ? `?month=${month}` : `?from=${from}&to=${to}`;
 
-/** Reads the address. Anything that is wrong or in the future becomes the current month. */
+export const hasManyYears = ({ from, to }: Range) => from.slice(0, 4) !== to.slice(0, 4);
+
+/**
+ * Reads the address. Anything that is wrong becomes the current month. Custom dates stay between the first
+ * date with attendance and today, which can be yesterday for a person on a night shift.
+ */
 export function readPeriod(
   { month, from, to }: Record<string, string | string[] | undefined>,
   today: IsoDate,
+  first: IsoDate = "2000-01-01",
 ): Period {
   const thisMonth = monthOf(today);
-  if (typeof month === "string" && isIsoMonth(month) && month >= "2000" && month <= thisMonth)
+  if (
+    typeof month === "string" &&
+    isIsoMonth(month) &&
+    month >= monthOf(first) &&
+    month <= thisMonth
+  )
     return monthPeriod(month);
-  const isDate = (value: unknown): value is IsoDate =>
-    typeof value === "string" && isIsoDate(value) && value >= "2000";
-  if (isDate(from) && isDate(to) && from <= to && to <= today) return { month: null, from, to };
+  if (typeof from === "string" && typeof to === "string" && isIsoDate(from) && isIsoDate(to)) {
+    const range = { from: from < first ? first : from, to: to > today ? today : to };
+    if (range.from <= range.to) return { month: null, ...range };
+  }
   return monthPeriod(thisMonth);
 }

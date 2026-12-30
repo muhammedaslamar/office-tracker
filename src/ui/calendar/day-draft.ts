@@ -1,4 +1,4 @@
-import { type DayInput, readDayInput, type SavedDay } from "@/application/attendance";
+import { type DayInput, readDayInput } from "@/application/attendance";
 import { applyChange } from "@/application/change";
 import { type IsoDate, monthOf } from "@/domain/calendar-date";
 import type { Entry, Now, Person } from "@/domain/day";
@@ -52,12 +52,6 @@ export function toDayInput(draft: DayDraft): DayInput {
     ...(!isFull && end != null && { out: end }),
     ...(draft.leave !== "none" && { leave: draft.leave }),
   };
-}
-
-/** What the server compares with its own copy, so that a change from another phone is not lost. */
-export function savedDay(person: Person, date: IsoDate): SavedDay {
-  const { in: start, out: end, leave } = entryOf(person, date);
-  return { in: start, out: end, leave };
 }
 
 /** The day as it would be after saving, with the salary cut it would bring. */

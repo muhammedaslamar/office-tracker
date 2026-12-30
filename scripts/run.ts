@@ -9,8 +9,11 @@ function databaseName(): string {
   return `on this computer, ${LOCAL_DATABASE || LOCAL_FOLDER}`;
 }
 
-const rootOf = (error: Error): Error =>
-  error.cause instanceof Error ? rootOf(error.cause) : error;
+function rootOf(error: Error): Error {
+  /* A host with two addresses gives one error for each. */
+  if (error instanceof AggregateError) return rootOf(error.errors[0]);
+  return error.cause instanceof Error ? rootOf(error.cause) : error;
+}
 
 /** Opens the database, runs one command and closes it. Problems are shown as one line. */
 export async function run(command: (db: Database) => Promise<void>): Promise<void> {

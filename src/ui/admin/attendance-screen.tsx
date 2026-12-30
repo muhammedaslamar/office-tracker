@@ -34,7 +34,7 @@ import {
   useCountMessage,
   useFocusOn,
 } from "./parts";
-import { monthPeriod, type Period, periodName, periodQuery } from "./period";
+import { hasManyYears, monthPeriod, type Period, periodName, periodQuery } from "./period";
 import { usePeriodPicker } from "./period-picker";
 import { changeSort, type Columns, sortRows } from "./sorting";
 
@@ -237,7 +237,7 @@ function Row({ record: { person, day }, period }: { record: AttendanceRecord; pe
   const href = `/admin/users/${person.id}${periodQuery(period)}`;
   return (
     <tr className="is-link" onClick={() => router.push(href)}>
-      <td>{formatDate(day.date)}</td>
+      <td>{formatDate(day.date, hasManyYears(period))}</td>
       <td className="cell-name">
         <Link
           className="person"
@@ -261,7 +261,7 @@ function Row({ record: { person, day }, period }: { record: AttendanceRecord; pe
         <StatusAndEdit day={day} />
       </td>
       <td className="cell-detail">
-        {formatDate(day.date)}
+        {formatDate(day.date, hasManyYears(period))}
         {day.in != null && `, ${punchText(day).replace("In ", "in ")}`}
         <EditedMark day={day} />
       </td>

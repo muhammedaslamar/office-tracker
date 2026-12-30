@@ -29,6 +29,8 @@ export function PersonPanel({
   onClose: () => void;
 }) {
   const router = useRouter();
+  /* The open panel is one step of the Back button. The new page takes that step. */
+  const openRecord = () => router.replace(`/admin/users/${person.id}`);
   const { month, left, limit, used, isLow, lateDays, cuts } = summary;
   return (
     <Sheet
@@ -37,7 +39,7 @@ export function PersonPanel({
       subtitle={formatLongDate(day.date)}
       onClose={onClose}
       foot={
-        <Button kind="primary" onClick={() => router.push(`/admin/users/${person.id}`)}>
+        <Button kind="primary" onClick={openRecord}>
           Open full record
         </Button>
       }

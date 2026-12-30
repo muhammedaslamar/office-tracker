@@ -38,6 +38,46 @@ test("a normal user reaches no admin page and no admin file", async ({ page, err
   errors.length = 0;
 });
 
+test("a copied admin request does nothing for other people", async ({ page, browser }) => {
+  const name = `Copy Test ${crypto.randomUUID().slice(0, 8)}`;
+  const { username } = await join(page, name);
+  const boss = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.9.9.9" } });
+  const admin = await boss.newPage();
+  await openAdmin(admin, "/admin/users");
+  const choose = async (item: string) => {
+    await admin.getByRole("button", { name: `More for ${name}` }).click();
+    await admin.getByRole("menuitem", { name: item }).click();
+  };
+  const sent = admin.waitForRequest((request) => "next-action" in request.headers());
+  await choose("Disable");
+  const request = await sent;
+  const status = row(admin, name).locator(".cell-status");
+  await expect(status).toHaveText("Disabled");
+  await choose("Enable");
+  await expect(status).toHaveText("Active");
+
+  const { "next-action": action, "content-type": type } = request.headers();
+  const copy = {
+    data: request.postData() ?? "",
+    headers: { "next-action": action, "content-type": type, origin: new URL(request.url()).origin },
+    maxRedirects: 0,
+  };
+  const visitor = await browser.newContext();
+  await logIn(page, username);
+  await expect(page).toHaveURL("/");
+  for (const person of [page.context(), visitor])
+    expect((await person.request.post(request.url(), copy)).status()).toBeLessThan(500);
+  await admin.reload();
+  await expect(status).toHaveText("Active");
+
+  /* The same request with the login of the admin still works, so the copy itself is right. */
+  await boss.request.post(request.url(), copy);
+  await admin.reload();
+  await expect(status).toHaveText("Disabled");
+  await boss.close();
+  await visitor.close();
+});
+
 test("today: who is in, filters, and one person", async ({ page }) => {
   await openAdmin(page);
   await expect(page.getByText(/not in yet, shift began 9:30 am/).first()).toBeVisible();
@@ -88,6 +128,43 @@ test("attendance: search, pages, custom dates, another month, Excel", async ({ p
   expect((await download).suggestedFilename()).toBe("attendance-1-june-to-5-june-2026-search.xlsx");
 });
 
+test("a period stays with its own link", async ({ page }) => {
+  /* Next.js keeps the hidden page in the document, so the fields are found by their id. */
+  await openAdmin(page, "/admin/attendance");
+  const open = async (name: string) => {
+    await page.getByLabel("Name or date").fill(name);
+    await row(page, name).first().getByRole("link").click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  };
+  const menu = () =>
+    page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Attendance" })
+      .click();
+
+  await page.getByLabel("Period").selectOption("custom");
+  await page.getByLabel("From", { exact: true }).fill("2026-05-04");
+  await page.getByLabel("To", { exact: true }).fill("2026-05-08");
+  await expect(page.getByText(/records, 4 May to 8 May 2026/)).toBeVisible();
+  await open("Nila Varma");
+  await expect(page.locator("#user-from")).toHaveValue("2026-05-04");
+
+  await menu();
+  await expect(page.getByText(/records?, June 2026/)).toBeVisible();
+  await expect(page.locator("#attendance-month")).toHaveValue("2026-06");
+  await open("Nila Varma");
+  await expect(page.locator("#user-month")).toHaveValue("2026-06");
+  await expect(page.getByText("62 min", { exact: true }).first()).toBeVisible();
+});
+
+test("one wrong date is explained while the other one changes", async ({ page }) => {
+  await openAdmin(page, "/admin/attendance?from=2026-06-01&to=2026-06-17");
+  await page.getByLabel("From", { exact: true }).fill("2020-01-01");
+  await page.getByLabel("To", { exact: true }).fill("2026-06-12");
+  await expect(page.getByText("Use 1 May to 17 June")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download Excel" })).toBeDisabled();
+});
+
 test("summary: totals, sorting and another month", async ({ page }) => {
   await openAdmin(page, "/admin/summary");
   await page.getByLabel("Period").selectOption("2026-05");
@@ -114,7 +191,16 @@ test("accounts: reset, disable, undo and delete", async ({ page, browser }) => {
   const dialog = admin.getByRole("dialog");
 
   await menu("Reset password");
+  /* A slow answer: closing the dialog now would lose the new password. */
+  await admin.route("**/admin/users", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
   await dialog.getByRole("button", { name: "Create password" }).click();
+  await admin.keyboard.press("Escape");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await expect(dialog.locator("code")).toBeVisible();
+  await admin.unroute("**/admin/users");
   const password = (await dialog.locator("code").textContent()) ?? "";
   await admin.keyboard.press("Escape");
   await expect(dialog.locator("code")).toBeVisible();

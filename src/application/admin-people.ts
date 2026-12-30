@@ -57,11 +57,10 @@ export interface AttendanceRecord {
 
 const DAYS_OFF = ["none", "off", "holiday", "upcoming"];
 
-/** Working days up to today, and days off with a punch. A disabled person is not expected today. */
-function isRecord(day: Day, { person, now }: PersonNow): boolean {
+/** Working days up to today, and days off with a punch. */
+function isRecord(day: Day, { now }: PersonNow): boolean {
   if (day.in != null) return true;
-  if (day.date > now.today || DAYS_OFF.includes(day.status)) return false;
-  return person.isActive || day.date < now.today;
+  return day.date <= now.today && !DAYS_OFF.includes(day.status);
 }
 
 /** One word of the search: a day, a year, a date such as 20/05/2026, or part of a name or month. */

@@ -238,9 +238,11 @@ describe("admin actions", () => {
     const { id } = await join("stop.me");
     await addSession(id);
     await admin.setActive(boss, id, false);
+    expect((await test.members.find(id))?.disabledOn).toBe("2026-06-17");
     expect(await sessionsOf(id)).toHaveLength(0);
     expect(await sessions.logIn("stop.me", "a-made-up-password")).toBe("disabled");
     await admin.setActive(boss, id, true);
+    expect((await test.members.find(id))?.disabledOn).toBeUndefined();
     expect(await sessions.logIn("stop.me", "a-made-up-password")).toBe("ok");
   });
 

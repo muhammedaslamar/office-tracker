@@ -40,14 +40,14 @@ async function checkTouch(page: Page, name: string) {
     .evaluateAll((all) =>
       all
         .filter((element) => {
-          element.scrollIntoView({ block: "center" });
-          const box = element.getBoundingClientRect();
+          const owner = element.closest("label, .field, .check, tr.is-link") ?? element;
+          owner.scrollIntoView({ block: "center" });
+          const box = owner.getBoundingClientRect();
           if (!box.height || element.closest(".sr-only")) return false;
           const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-          const owner = element.closest("label, .field, tr.is-link") ?? element;
           const isHit = (offset: number) =>
             owner.contains(document.elementFromPoint(x, y + offset));
-          return !(isHit(-21) && isHit(21));
+          return box.height < 43.9 || !isHit(-21) || !isHit(21);
         })
         .map((element) => element.outerHTML.slice(0, 120)),
     );

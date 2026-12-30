@@ -62,9 +62,10 @@ export function formatDateWithYear(date: IsoDate): string {
   return `${formatShortDate(date)} ${date.slice(0, 4)}`;
 }
 
-/** "Fri 12 June" */
-export function formatDate(date: IsoDate): string {
-  return `${WEEKDAY_NAMES[weekdayOf(date)].slice(0, 3)} ${formatShortDate(date)}`;
+/** "Fri 12 June", or "Fri 12 June 2026" in a list of more than one year */
+export function formatDate(date: IsoDate, withYear = false): string {
+  const day = withYear ? formatDateWithYear(date) : formatShortDate(date);
+  return `${WEEKDAY_NAMES[weekdayOf(date)].slice(0, 3)} ${day}`;
 }
 
 /** "Friday 12 June" */

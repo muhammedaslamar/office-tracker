@@ -69,7 +69,11 @@ async function addAttendance(db: Database, username: string, person: DemoPerson,
       edited: entry.edited,
     });
   }
-  if (person.isDisabled) await db.update(user).set({ isActive: false }).where(eq(user.id, id));
+  if (person.isDisabled)
+    await db
+      .update(user)
+      .set({ isActive: false, disabledAt: new Date("2026-06-17T04:00:00Z") })
+      .where(eq(user.id, id));
 }
 
 /** The same small differences between days as in the design. */

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { setUserActive } from "@/app/actions/admin";
 import type { AccountRow } from "@/application/ports";
 import { formatDate, formatDateWithYear, formatTime, plural } from "@/domain/format";
@@ -45,8 +45,9 @@ const VALUES: Columns<AccountRow> = {
 function lastPunchText({ lastPunch, timeZone }: AccountRow, serverTime: number): string {
   if (!lastPunch) return "Never";
   const { date, minutes } = toLocal(lastPunch, timeZone);
-  const isToday = date === toLocal(new Date(serverTime), timeZone).date;
-  return `${isToday ? "Today" : formatDate(date)}, ${formatTime(minutes)}`;
+  const today = toLocal(new Date(serverTime), timeZone).date;
+  const isOtherYear = date.slice(0, 4) !== today.slice(0, 4);
+  return `${date === today ? "Today" : formatDate(date, isOtherYear)}, ${formatTime(minutes)}`;
 }
 
 /** The accounts: reset a password, disable, enable or delete a person, and change the invite code. */
@@ -81,7 +82,15 @@ export function UsersScreen({
   );
   useCountMessage(plural(shown.length, "person", "people"));
 
+  /* With a filter, the row of a person can go away together with the button that was used. */
+  const mayLoseFocus = useRef(false);
+  useEffect(() => {
+    if (mayLoseFocus.current && document.activeElement === document.body) focusOn("users-search");
+    mayLoseFocus.current = false;
+  }, [people, focusOn]);
+
   function setActive(person: AccountRow, isActive: boolean) {
+    mayLoseFocus.current = true;
     run(
       () => setUserActive(person.id, isActive),
       () =>

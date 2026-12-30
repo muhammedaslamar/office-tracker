@@ -31,6 +31,7 @@ export const user = pgTable("user", {
   displayUsername: text("display_username"),
   role: role("role").notNull().default("user"),
   isActive: boolean("is_active").notNull().default(true),
+  disabledAt: instant("disabled_at"),
   mustChangePassword: boolean("must_change_password").notNull().default(false),
   isSetUp: boolean("is_set_up").notNull().default(false),
   timeZone: text("time_zone").notNull(),

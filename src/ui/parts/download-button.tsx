@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button } from "./button";
 import { useMessages } from "./toast";
@@ -14,6 +15,7 @@ export interface Download {
 
 /** Gets an Excel file from the server and saves it on the device. */
 export function useDownload() {
+  const router = useRouter();
   const { toast } = useMessages();
   const [isBusy, startTransition] = useTransition();
 
@@ -21,8 +23,9 @@ export function useDownload() {
     startTransition(async () => {
       const options = body && { method: "POST", body: JSON.stringify(body) };
       const response = await fetch(address, options).catch(() => null);
+      /* The login is gone. The page then goes to the login page too. */
+      if (response?.redirected) return router.refresh();
       const name = response?.headers.get("Content-Disposition")?.match(/filename="(.+?)"/)?.[1];
-      /* Without a name it is another page, such as the login page. */
       if (!response?.ok || !name) return toast(FAILED);
       const url = URL.createObjectURL(await response.blob());
       Object.assign(document.createElement("a"), { href: url, download: name }).click();

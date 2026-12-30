@@ -1,29 +1,17 @@
 import type { Metadata } from "next";
+import { idInput } from "@/application/input";
 import { services } from "@/composition";
-import { workDateAt } from "@/domain/work-date";
-import { readPeriod } from "@/ui/admin/period";
 import { UserNotFound, UserScreen } from "@/ui/admin/user-screen";
 import { requireAdmin } from "../../../session";
 
 export const metadata: Metadata = { title: "User record" };
 export const instant = false;
 
-export default async function AdminUserPage({
-  params,
-  searchParams,
-}: PageProps<"/admin/users/[id]">) {
+export default async function AdminUserPage({ params }: PageProps<"/admin/users/[id]">) {
   await requireAdmin();
   const { members, clock } = await services();
-  const member = await members.find((await params).id);
+  const id = idInput.safeParse((await params).id);
+  const member = id.success ? await members.find(id.data) : null;
   if (!member) return <UserNotFound />;
-  const time = clock.now();
-  const { today } = workDateAt(member, time);
-  return (
-    <UserScreen
-      key={member.id}
-      member={member}
-      serverTime={time.getTime()}
-      period={readPeriod(await searchParams, today)}
-    />
-  );
+  return <UserScreen key={member.id} member={member} serverTime={clock.now().getTime()} />;
 }

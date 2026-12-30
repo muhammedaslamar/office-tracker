@@ -8,6 +8,7 @@ import {
   dayInput,
   leaveInput,
   limitInput,
+  savedDayInput,
   specialDayInput,
   weekInput,
 } from "@/application/input";
@@ -39,9 +40,10 @@ export async function saveDay(input: unknown): Promise<Saved> {
   return change((member, now) => attendance.saveDay(member, now, day));
 }
 
-export async function markLeave(date: unknown, leave: unknown): Promise<Saved> {
+export async function markLeave(date: unknown, leave: unknown, was: unknown): Promise<Saved> {
   const [day, size] = [dateInput.parse(date), leaveInput.parse(leave)];
-  return change((member, now) => attendance.markLeave(member, now, day, size));
+  const saved = savedDayInput.parse(was);
+  return change((member, now) => attendance.markLeave(member, now, day, size, saved));
 }
 
 export async function removeLeave(date: unknown): Promise<Saved> {
