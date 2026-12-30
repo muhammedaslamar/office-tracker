@@ -1,0 +1,84 @@
+import type { IsoDate } from "./calendar-date";
+import type { Minutes } from "./local-time";
+import { expectedTimes, type Leave, type Schedule, shiftOn, type ShiftTimes } from "./schedule";
+
+/** What a person entered for one date. */
+export interface Entry {
+  in?: Minutes;
+  out?: Minutes;
+  leave?: Leave;
+  /** The date of the last correction, when it was not made on the day itself. */
+  edited?: IsoDate;
+}
+
+export interface Person {
+  joined: IsoDate;
+  schedule: Schedule;
+  entries: Record<IsoDate, Entry>;
+}
+
+/** The current work date, and the time on it. */
+export interface Now {
+  today: IsoDate;
+  minutes: Minutes;
+}
+
+export type DayStatus =
+  | "none"
+  | "off"
+  | "holiday"
+  | "upcoming"
+  | "not-started"
+  | "not-in"
+  | "missing"
+  | "ontime"
+  | "late"
+  | "leave"
+  | "cut";
+
+export interface Day extends Entry {
+  date: IsoDate;
+  shift: ShiftTimes | null;
+  status: DayStatus;
+  /** Whole minutes after the expected start. */
+  late: number;
+  /** Whole minutes before the expected end. Shown, but never counted as late. */
+  early: number;
+}
+
+/** Works out one day, before half-day cuts are decided. */
+export function readDay(person: Person, date: IsoDate, now: Now): Day {
+  const entry = person.entries[date] ?? {};
+  const shift = shiftOn(person.schedule, date);
+  const special = person.schedule.specialDays[date];
+  const day = { date, shift, late: 0, early: 0, ...entry };
+  const hasPunch = entry.in != null;
+
+  if (date < person.joined && !hasPunch && !entry.leave) return { ...day, status: "none" };
+  if (special?.kind === "holiday") return { ...day, status: "holiday" };
+  if (!shift) return { ...day, status: hasPunch ? workedStatus(day, now) : "off" };
+  if (entry.leave === "full") return { ...day, status: "leave" };
+  if (!hasPunch) return { ...day, status: statusWithoutPunch(day, shift, now) };
+
+  const expected = expectedTimes(shift, entry.leave);
+  day.late = Math.max(0, entry.in! - expected.start);
+  day.early = entry.out == null ? 0 : Math.max(0, expected.end - entry.out);
+  return { ...day, status: workedStatus(day, now) };
+}
+
+function statusWithoutPunch(
+  { date, leave }: Omit<Day, "status">,
+  shift: ShiftTimes,
+  now: Now,
+): DayStatus {
+  if (date < now.today) return "missing";
+  if (leave) return "leave";
+  if (date > now.today) return "upcoming";
+  return now.minutes < shift.start ? "not-started" : "not-in";
+}
+
+function workedStatus(day: Omit<Day, "status">, now: Now): DayStatus {
+  if (day.out == null && day.date < now.today) return "missing";
+  if (day.late > 0) return "late";
+  return day.leave ? "leave" : "ontime";
+}
