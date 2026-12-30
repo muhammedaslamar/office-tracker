@@ -3,35 +3,78 @@
 (() => {
   const { ui, rules } = OT;
 
-  /** Changes the person's data, draws the screen again and offers Undo. */
-  function change(message, mutate) {
+  const month = (key, person = OT.user.me) => rules.month(person, key, OT.user.clock);
+  const dayOf = (iso, person) =>
+    month(rules.monthOf(iso), person).days.find((day) => day.iso === iso);
+
+  const cutDates = (person) => {
+    const { today } = OT.user.clock;
+    return rules.range(person, person.joined, today, OT.user.clock).cuts.map((cut) => cut.iso);
+  };
+  /** Says which salary cuts a change adds or removes, or "" when they stay the same. */
+  function cutNews(before, after) {
+    const [old, now] = [cutDates(before), cutDates(after)];
+    const added = now.filter((iso) => !old.includes(iso));
+    const removed = old.filter((iso) => !now.includes(iso));
+    const say = (days, one, many) => {
+      if (!days.length) return "";
+      return days.length === 1
+        ? `${rules.date(days[0])} is ${one}.`
+        : `${days.length} days are ${many}.`;
+    };
+    return [
+      say(removed, "no longer a salary cut", "no longer salary cuts"),
+      say(added, "now a half-day salary cut", "now half-day salary cuts"),
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+  function lateNews(before, after) {
+    const { today } = OT.user.clock;
+    const [old, { late }] = [dayOf(today, before).late, dayOf(today, after)];
+    if (old === late) return "";
+    return late ? `You are now ${late} min late today.` : "You are no longer late today.";
+  }
+
+  /* Focus: a control that is on screen, named by its data-* values or by a selector. */
+  const isLost = () => ["BODY", "MAIN"].includes(document.activeElement?.tagName);
+  function focusFirst(selectors) {
+    for (const selector of selectors) {
+      const target = [...document.querySelectorAll(selector)].find(
+        (element) => element.checkVisibility() && !element.disabled,
+      );
+      if (target) return target.focus({ preventScroll: true });
+    }
+  }
+  const selectorOf = (element) => {
+    const { action, focus, iso, field } = element?.dataset ?? {};
+    if (focus) return `[data-focus="${focus}"]`;
+    const more = Object.entries({ iso, field }).filter(([, value]) => value);
+    return action
+      ? `[data-action="${action}"]${more.map(([key, value]) => `[data-${key}="${value}"]`).join("")}`
+      : "main";
+  };
+
+  /** Changes the person's data, draws the screen again and offers Undo.
+      A change to salary cuts or to today's late minutes is said in the message, after `short`.
+      fallback: selectors that get focus when the control that was used is gone. */
+  function change(message, mutate, { short = "Saved", isPunch = false, fallback = [] } = {}) {
     const { me, clock, sample } = structuredClone(OT.user);
     ui.closeSheet();
+    const used = selectorOf(document.activeElement);
     mutate(OT.user.me);
     OT.render();
-    ui.toast(message, () => {
+    if (isLost()) focusFirst(fallback);
+    const cuts = cutNews(me, OT.user.me);
+    const news = [cuts, isPunch ? "" : lateNews(me, OT.user.me)].filter(Boolean).join(" ");
+    const start = isPunch || !news ? message : short;
+    ui.toast(news ? `${start}. ${news}` : start, () => {
       Object.assign(OT.user, { me, clock, sample });
       OT.render();
+      if (isLost()) focusFirst([used, ...fallback]);
     });
   }
 
-  /** The shared rules know holidays only, so a single week off is stored as a holiday and named here. */
-  function nameDay(person, day) {
-    if (person.special[day.iso]?.weekOff) return { ...day, status: "off", label: "Week off" };
-    if (!day.shift && day.in != null && day.status === "ontime")
-      return { ...day, label: "Worked on a day off" };
-    return day;
-  }
-  function month(key, person = OT.user.me) {
-    const summary = rules.month(person, key, OT.user.clock);
-    return { ...summary, days: summary.days.map((day) => nameDay(person, day)) };
-  }
-  function range(from, to) {
-    const result = rules.range(OT.user.me, from, to, OT.user.clock);
-    return { ...result, days: result.days.map((day) => nameDay(OT.user.me, day)) };
-  }
-  const dayOf = (iso, person) =>
-    month(rules.monthOf(iso), person).days.find((day) => day.iso === iso);
   const setEntry = (person, iso, entry) => {
     const edited = iso < OT.user.clock.today ? OT.user.clock.today : person.entries[iso]?.edited;
     person.entries[iso] = edited ? { ...entry, edited } : entry;
@@ -60,6 +103,13 @@
   const passwordField = (id, label, options = {}) =>
     `<div class="password">${ui.field(id, label, { type: "password", autocomplete: "new-password", ...options })}${ui.iconButton("eye", `Show ${label.toLowerCase()}`, { action: "auth-show-password", data: { field: id } })}</div>`;
 
+  const PASSWORD_HINT = "At least 8 characters.";
+  const newPasswordField = (id, label) => passwordField(id, label, { hint: PASSWORD_HINT });
+  function passwordError(password) {
+    if (!password) return "Enter a new password.";
+    if (password.length < 8) return "Use at least 8 characters.";
+  }
+
   function usernameError(username) {
     if (!username) return "Enter a username.";
     if (!/^[a-z0-9._-]+$/i.test(username)) return "Use only letters, numbers, dots and dashes.";
@@ -77,16 +127,19 @@
   OT.userTools = {
     change,
     month,
-    range,
     dayOf,
     setEntry,
     showErrors,
     readForm,
     required,
     passwordField,
+    newPasswordField,
     usernameError,
+    passwordError,
     newCode,
     codeBox,
+    cutNews,
+    focusFirst,
   };
 
   /* Forms run the action named in data-form. Works with the button and with Enter. */
@@ -100,10 +153,17 @@
   /* A message goes away as soon as its field is corrected. */
   document.addEventListener("input", (event) => {
     const input = event.target;
-    if (input.closest("[data-form] .field--error")) {
-      input.closest(".field").classList.remove("field--error");
-      input.removeAttribute("aria-invalid");
+    const form = input.closest("[data-form]");
+    if (!form || !input.closest(".field--error")) return;
+    /* The log-in message is about both fields together. */
+    const loginMessage = document.getElementById("log-in-error");
+    if (loginMessage?.innerHTML) {
+      loginMessage.innerHTML = "";
+      return showErrors(form, {});
     }
+    input.closest(".field").classList.remove("field--error");
+    input.removeAttribute("aria-invalid");
+    document.getElementById(`${input.id}-error`).textContent = "";
   });
 
   /* Screens */
@@ -128,7 +188,7 @@
         : "") +
         form(
           "auth-log-in",
-          `<div id="log-in-error" role="alert">${loginFailed ? loginError() : ""}</div>${ui.field("login-username", "Username", { autocomplete: "username", attrs: 'autocapitalize="none"' })}${passwordField("login-password", "Password", { autocomplete: "current-password" })}${submit("Log in")}<p class="auth__links">${link("forgot-password", "Forgot password?")}</p>`,
+          `<div id="log-in-error" role="alert">${loginFailed ? loginError() : ""}</div>${ui.field("login-username", "Username", { autocomplete: "username", showError: loginFailed, attrs: 'autocapitalize="none"' })}${passwordField("login-password", "Password", { autocomplete: "current-password", showError: loginFailed })}${submit("Log in")}<p class="auth__links">${link("forgot-password", "Forgot password?")}</p>`,
         ) +
         `<p class="auth__foot">New here? ${link("sign-up", "Create an account")}</p>`,
     );
@@ -144,7 +204,7 @@
       "You need an invite code from your admin.",
       form(
         "auth-sign-up",
-        `${ui.field("signup-name", "Name", { autocomplete: "name" })}${ui.field("signup-username", "Username", { autocomplete: "username", hint: "You use this to log in.", attrs: 'autocapitalize="none"' })}${passwordField("signup-password", "Password")}${ui.field("signup-code", "Invite code", { attrs: 'autocapitalize="characters"' })}<p class="auth__plain">${ui.icon("eye", true)}<span>The admin can see your attendance: punch times, late minutes and leave.</span></p>${submit("Create account")}`,
+        `${ui.field("signup-name", "Name", { autocomplete: "name" })}${ui.field("signup-username", "Username", { autocomplete: "username", hint: "You use this to log in.", attrs: 'autocapitalize="none"' })}${newPasswordField("signup-password", "Password")}${ui.field("signup-code", "Invite code", { hint: `Prototype: use ${OT.admin.inviteCode}`, attrs: 'autocapitalize="characters"' })}<p class="auth__plain">${ui.icon("eye", true)}<span>The admin can see your attendance: punch times, late minutes and leave.</span></p>${submit("Create account")}`,
       ) + `<p class="auth__foot">Have an account? ${link("log-in", "Log in")}</p>`,
     );
 
@@ -157,7 +217,7 @@
       );
     return page(
       "Save your recovery code",
-      "This is the only way to get back in if you forget your password. It is shown only once.",
+      "Use this code if you forget your password. It is shown only once.",
       form(
         "auth-code-saved",
         `${codeBox(recovery.code)}<div>${ui.checkbox("code-saved", "I have saved this code", false, "auth-code-check")}</div>${ui.button("Continue", { kind: "primary", type: "submit", large: true, wide: true, disabled: true })}`,
@@ -171,8 +231,9 @@
       "Use the recovery code you saved when you joined.",
       form(
         "auth-reset",
-        `${ui.field("reset-username", "Username", { autocomplete: "username", attrs: 'autocapitalize="none"' })}${ui.field("reset-code", "Recovery code", { hint: "You get a new code after this." })}${passwordField("reset-password", "New password")}${submit("Set new password")}`,
-      ) + `<p class="auth__foot">${link("log-in", "Back to log in")}</p>`,
+        `${ui.field("reset-username", "Username", { autocomplete: "username", attrs: 'autocapitalize="none"' })}${ui.field("reset-code", "Recovery code", { hint: "You get a new code after this." })}${newPasswordField("reset-password", "New password")}${submit("Set new password")}`,
+      ) +
+        `<div class="auth__foot"><p>No code? Ask your admin to reset your password.</p>${link("log-in", "Back to log in")}</div>`,
     );
 
   const firstSetup = () =>
@@ -251,8 +312,12 @@
       if (!showErrors(element, errors)) return;
       if (values["login-password"] === "wrong") {
         alert.innerHTML = loginError();
-        document.getElementById("login-password").select();
-        return;
+        for (const id of ["login-username", "login-password"]) {
+          const input = document.getElementById(id);
+          input.setAttribute("aria-invalid", "true");
+          input.closest(".field").classList.add("field--error");
+        }
+        return document.getElementById("login-password").focus();
       }
       loginNote = "";
       OT.go("app-home");
@@ -262,12 +327,13 @@
       const errors = {
         ...required(values, {
           "signup-name": "Enter your name.",
-          "signup-password": "Choose a password.",
           "signup-code": "Enter the invite code from your admin.",
         }),
       };
       const username = usernameError(values["signup-username"]);
       if (username) errors["signup-username"] = username;
+      const password = passwordError(values["signup-password"]);
+      if (password) errors["signup-password"] = password;
       if (values["signup-code"] && values["signup-code"].toUpperCase() !== OT.admin.inviteCode)
         errors["signup-code"] =
           "This invite code does not work. Check it, or ask your admin for a new one.";
@@ -289,11 +355,13 @@
       OT.go(next);
     },
     "auth-reset": (element) => {
-      const errors = required(readForm(element), {
+      const values = readForm(element);
+      const errors = required(values, {
         "reset-username": "Enter your username.",
         "reset-code": "Enter your recovery code.",
-        "reset-password": "Choose a new password.",
       });
+      const password = passwordError(values["reset-password"]);
+      if (password) errors["reset-password"] = password;
       if (!showErrors(element, errors)) return;
       recovery = { code: newCode(), next: "log-in" };
       OT.go("recovery-code");

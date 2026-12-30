@@ -82,6 +82,10 @@
 
   const LEAVE_LABELS = { full: "Leave", first: "First-half leave", second: "Second-half leave" };
 
+  const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const countLeave = (days) =>
+    days.reduce((sum, day) => sum + ({ full: 1, first: 0.5, second: 0.5 }[day.leave] ?? 0), 0);
+
   /** Everything known about one day, before half-day cuts are decided. */
   function readDay(person, iso, clock) {
     const entry = person.entries[iso] ?? {};
@@ -119,7 +123,7 @@
     if (day.out == null && iso < clock.today) return as("missing", "No punch-out");
     if (day.late) return as("late", `${day.late} min late`);
     if (day.leave) return as("leave", LEAVE_LABELS[day.leave]);
-    return as("ontime", "On time");
+    return as("ontime", shift ? "On time" : "Worked on a day off");
   }
 
   /** Over the limit: cut the largest late day (the earlier one on a tie) and repeat until the rest fits. */
@@ -160,7 +164,7 @@
       left: limit - used,
       isLow: limit - used <= limit / 4,
       lateDays: count((d) => d.late > 0),
-      leaveDays: days.reduce((sum, d) => sum + (d.leave ? (d.leave === "full" ? 1 : 0.5) : 0), 0),
+      leaveDays: countLeave(days),
       missing: count((d) => d.status === "missing"),
     };
   }
@@ -199,9 +203,8 @@
 
   /** "Mon to Fri, 9:30 am to 6:30 pm" for each group of days with the same times. */
   function describeWeek(week) {
-    const order = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
     const groups = [];
-    for (const key of order) {
+    for (const key of WEEK) {
       const text = week[key]
         ? `${time(week[key].start)} to ${time(week[key].end)}${week[key].end > 1440 ? ", ends next day" : ""}`
         : "Week off";
@@ -214,12 +217,14 @@
       days:
         g.from === g.to
           ? name(g.from)
-          : `${name(g.from)} ${order.indexOf(g.to) - order.indexOf(g.from) === 1 ? "and" : "to"} ${name(g.to)}`,
+          : `${name(g.from)} ${WEEK.indexOf(g.to) - WEEK.indexOf(g.from) === 1 ? "and" : "to"} ${name(g.to)}`,
       text: g.text,
     }));
   }
 
   OT.rules = {
+    WEEK,
+    countLeave,
     addDays,
     addMonths,
     daysInMonth,
@@ -235,7 +240,6 @@
     limitOf,
     shiftOf,
     expected,
-    readDay,
     month,
     range,
     dayOf,

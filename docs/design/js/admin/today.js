@@ -22,7 +22,6 @@
     sortSelect,
     readSort,
     downloadPerson,
-    cutNotice,
   } = parts;
 
   /* Today */
@@ -113,6 +112,10 @@
       <td class="cell-detail">${phoneLine(row)}</td></tr>`;
   };
 
+  const isShown = (row) =>
+    (state.group === "all" || row.group === state.group) &&
+    matches(state.query, row.person.name, row.person.username);
+
   function renderToday() {
     const all = todayRows();
     const count = (key) =>
@@ -122,11 +125,7 @@
       label,
       count(key),
     ]);
-    const shown = all.filter(
-      (row) =>
-        (state.group === "all" || row.group === state.group) &&
-        matches(state.query, row.person.name, row.person.username),
-    );
+    const shown = all.filter(isShown);
     const columns = [
       { key: "name", label: "Name" },
       { key: "shift", label: "Shift" },
@@ -134,7 +133,11 @@
       { key: "out", label: "Punch out", number: true },
       { key: "late", label: "Late today", number: true },
       { key: "status", label: "Status" },
-      { key: "left", label: `Left in ${rules.monthName(thisMonth(), false)}`, number: true },
+      {
+        key: "left",
+        label: `<span>Late minutes left<span class="sr-only"> in ${rules.monthName(thisMonth(), false)}</span></span>`,
+        number: true,
+      },
       menuColumn,
     ];
     const table = shown.length
@@ -188,13 +191,20 @@
       body: `<section class="stack"><div class="row"><h2>Today</h2>${ui.status({ ...day, label: day.status === "leave" ? statusWord(day) : day.label })}</div>${today}</section>
         <section class="panel-part"><div class="row"><h2>Late minutes left</h2><p><b class="${summary.isLow ? "late-text" : "strong"}">${summary.left} min</b> <span class="muted">of ${summary.limit}</span></p></div>${ui.meter(summary)}<p class="muted small">${summary.used} min used. Resets ${rules.shortDate(nextMonth)}.</p></section>
         <section class="panel-part"><div class="row"><h2>Late days in ${rules.monthName(thisMonth(), false)}</h2><span class="muted">${summary.lateDays}</span></div>${lateBars(summary)}</section>
-        ${summary.cuts.map((cut) => cutNotice(person, cut)).join("")}`,
+        ${summary.cuts.map((cut) => ui.cutReason(cut, { firstName: parts.firstName(person) })).join("")}`,
       foot: ui.button("Open full record", {
         kind: "primary",
         action: "admin-open-user",
         data: { id },
       }),
     });
+  }
+
+  /** Changes a filter and says how many people are left. */
+  function filter(values) {
+    Object.assign(state, values);
+    OT.render();
+    parts.announceCount(ui.plural(todayRows().filter(isShown).length, "person", "people"));
   }
 
   OT.views["admin-today"] = { area: "admin", nav: "admin-today", render: renderToday };
@@ -212,10 +222,7 @@
         { label: "Download Excel", iconName: "download", run: () => downloadPerson(person) },
       ]);
     },
-    "admin-today-group": (element) => {
-      state.group = element.dataset.value ?? element.value;
-      OT.render();
-    },
+    "admin-today-group": (element) => filter({ group: element.dataset.value ?? element.value }),
     "admin-today-sort": (element) => {
       state.sort = changeSort(state.sort, element.dataset.key, [
         "name",
@@ -231,13 +238,10 @@
       state.sort = readSort(element);
       OT.render();
     },
-    "admin-today-search": (element) => {
-      state.query = element.value;
-      OT.render();
-    },
+    "admin-today-search": (element) => filter({ query: element.value }),
     "admin-today-clear": () => {
-      Object.assign(state, { group: "all", query: "" });
-      OT.render();
+      filter({ group: "all", query: "" });
+      parts.focusOn("admin-today-search");
     },
   });
 

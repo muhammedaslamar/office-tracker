@@ -1,5 +1,5 @@
 /* Design tokens. Names say what a value is for, so a dark theme can replace the values later.
-   Raw colours and sizes belong in this file only. */
+   Shared colours and sizes belong in this file. */
 @font-face {
   font-family: "Geist";
   src: url("../fonts/geist.woff2") format("woff2");
@@ -42,11 +42,9 @@
   --ok: #1b8553;
   --late: #d17d00;
   --late-text: #8c5000;
-  --late-soft: #fdf4e4;
   --problem: #cb2f2f;
   --problem-text: #b02323;
   --problem-hover: #9c1d1d;
-  --problem-soft: #fdf0f0;
   --idle: #808a9c;
 
   /* Avatars */
@@ -83,7 +81,6 @@
   /* Control heights: touch on phones, compact on computers */
   --control: 44px;
   --control-large: 52px;
-  --control-small: 32px;
 
   /* Corners */
   --radius-small: 6px;

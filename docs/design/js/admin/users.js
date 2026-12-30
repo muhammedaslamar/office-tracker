@@ -67,16 +67,16 @@
     <td class="cell-detail">Last punch: ${lastPunchText(person)}</td></tr>`;
 
   const inviteLine = () =>
-    `<div class="invite"><p>Invite code for new people: <code id="admin-invite-code">${ui.escape(OT.admin.inviteCode)}</code></p><div>${ui.iconButton("copy", "Copy invite code", { action: "admin-invite-copy" })}${ui.button("Change code", { kind: "text", action: "admin-invite-change" })}</div></div>`;
+    `<div class="invite"><p>Invite code<span class="wide-text"> for new people</span>: <code id="admin-invite-code">${ui.escape(OT.admin.inviteCode)}</code></p>${ui.iconButton("copy", "Copy invite code", { action: "admin-invite-copy" })}${ui.button("Change code", { kind: "text", action: "admin-invite-change" })}</div>`;
+
+  const isShown = (person) =>
+    (state.account === "all" || person.active === (state.account === "active")) &&
+    parts.matches(state.query, person.name, person.username);
 
   function render() {
     const all = parts.people();
     const active = all.filter((person) => person.active).length;
-    const shown = all.filter(
-      (person) =>
-        (state.account === "all" || person.active === (state.account === "active")) &&
-        parts.matches(state.query, person.name, person.username),
-    );
+    const shown = all.filter(isShown);
     const groups = [
       ["all", "All", all.length],
       ["active", "Active", active],
@@ -94,8 +94,8 @@
       <header class="page-head"><h1>Users</h1>${inviteLine()}</header>
       <section class="card table-card" aria-label="Accounts">
         <div class="toolbar toolbar--users">${ui.segmented("Account", groups, state.account, "admin-users-account")}
-          ${parts.sortSelect("admin-users-order", SORTS, state.sort, "admin-users-order")}
-          ${ui.search("admin-users-search", "Find name or username", state.query, "admin-users-search")}</div>
+          ${ui.search("admin-users-search", "Find a person", state.query, "admin-users-search")}
+          ${parts.sortSelect("admin-users-order", SORTS, state.sort, "admin-users-order")}</div>
         ${table}
       </section></div>`;
   }
@@ -118,13 +118,14 @@
   function openReset(person) {
     ui.openSheet({
       title: `Reset password for ${ui.escape(person.name)}`,
-      body: `<p>The current password stops working. You get a temporary password to give to ${parts.firstName(person)}.</p>`,
+      body: `<p>The current password stops working. You get a temporary password to give to ${ui.escape(parts.firstName(person))}.</p>`,
       foot: `${cancel}${ui.button("Create password", { kind: "primary", action: "admin-reset-create", data: { id: person.id } })}`,
     });
   }
   function showPassword(person) {
     const password = `SAMPLE-PASS-${Math.floor(1000 + Math.random() * 9000)}`;
     ui.openSheet({
+      locked: true,
       title: `Temporary password for ${ui.escape(person.name)}`,
       body: `<div class="secret"><code id="admin-password">${password}</code>${ui.button("Copy", { iconName: "copy", action: "admin-reset-copy" })}</div><p>It is shown only once. Copy it before you close this.</p>`,
       foot: ui.button("Done", { kind: "primary", action: "close-sheet" }),
@@ -136,7 +137,7 @@
     const username = ui.escape(person.username);
     const sheet = ui.openSheet({
       title: `Delete ${ui.escape(person.name)}?`,
-      body: `<p>This deletes the account, ${parts.plural(records, "attendance record")}, the leave days and the shift. It cannot be undone.</p><p class="muted">To only stop ${parts.firstName(person)} from logging in, disable the account.</p>${ui.field("admin-delete-name", `Type <b>${username}</b> to confirm`, { attrs: 'autocapitalize="none" spellcheck="false"' })}`,
+      body: `<p>This deletes the account, ${ui.plural(records, "attendance record")}, the leave days and the shift. It cannot be undone.</p><p class="muted">To only stop ${ui.escape(parts.firstName(person))} from logging in, disable the account.</p>${ui.field("admin-delete-name", `Type <b>${username}</b> to confirm`, { attrs: 'autocapitalize="none" spellcheck="false"' })}`,
       foot: `${cancel}${ui.button("Delete user", { kind: "danger", action: "admin-delete-confirm", data: { id: person.id }, disabled: true })}`,
     });
     const input = sheet.querySelector("#admin-delete-name");
@@ -148,9 +149,15 @@
   }
   function deletePerson(id) {
     const person = parts.findPerson(id);
+    const menus = () => [...document.querySelectorAll(".cell-menu button")];
+    const place = menus().findIndex((button) => button.dataset.id === id);
     OT.admin.people = parts.people().filter((other) => other !== person);
     ui.closeSheet();
     OT.render();
+    /* The row is gone, so focus goes to the next one. */
+    const next = menus().at(place) ?? menus().at(-1);
+    if (next) next.focus();
+    else parts.focusOn("admin-users-search");
     ui.toast(`${ui.escape(person.name)} was deleted`);
   }
 
@@ -165,19 +172,23 @@
     Object.assign(state, values);
     OT.render();
   };
+  const filter = (values) => {
+    change(values);
+    parts.announceCount(ui.plural(parts.people().filter(isShown).length, "person", "people"));
+  };
   Object.assign(OT.actions, {
-    "admin-users-search": (element) => change({ query: element.value }),
-    "admin-users-account": (element) => change({ account: element.dataset.value }),
-    "admin-users-clear": () => change({ account: "all", query: "" }),
+    "admin-users-search": (element) => filter({ query: element.value }),
+    "admin-users-account": (element) => filter({ account: element.dataset.value }),
+    "admin-users-clear": () => {
+      filter({ account: "all", query: "" });
+      parts.focusOn("admin-users-search");
+    },
     "admin-users-sort": (element) =>
       change({
         sort: parts.changeSort(state.sort, element.dataset.key, ["name", "username", "account"]),
       }),
     "admin-users-order": (element) => change({ sort: parts.readSort(element) }),
-    "admin-users-open": (element, event) => {
-      event.preventDefault();
-      parts.openUser(element.dataset.id);
-    },
+    "admin-users-open": (element, event) => parts.openFrom(element, event),
     "admin-users-menu": (element) => {
       const person = parts.findPerson(element.dataset.id);
       ui.openMenu(element, [

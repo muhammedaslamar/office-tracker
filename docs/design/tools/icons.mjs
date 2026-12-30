@@ -3,9 +3,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const NAMES =
   `house calendar file-text settings clock list chart-no-axes-column users chevron-left chevron-right
-chevron-down chevrons-up-down arrow-up arrow-down pencil check x circle-alert triangle-alert info search download
-ellipsis log-out log-in calendar-plus calendar-x copy key-round user-x user-check trash-2 plus minus filter moon
-arrow-left rotate-ccw eye eye-off sun lock ticket`.split(/\s+/);
+chevrons-up-down arrow-up arrow-down pencil check x circle-alert search download
+ellipsis log-out log-in calendar-plus calendar-x copy key-round user-x user-check trash-2 plus arrow-left eye eye-off sun lock`.split(
+    /\s+/,
+  );
 
 const folder = process.argv[2];
 const icons = NAMES.map((name) => {

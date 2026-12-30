@@ -39,8 +39,9 @@
     return [hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(" ");
   }
 
+  /* Focus moves from "Punch in" to "Punch out", and then to the punch-out time. */
   const timeButton = (label, minutes, field) =>
-    `<button type="button" class="time"${ui.attributes("home-edit-time", { field })}><span><small>${label}</small>${minutes == null ? '<b class="is-empty">Not yet</b>' : `<b>${rules.time(minutes)}</b>`}</span>${minutes == null ? "" : ui.icon("pencil", true)}</button>`;
+    `<button type="button" class="time"${ui.attributes("home-edit-time", { field, ...(field === "out" && minutes != null && { focus: "punch" }) })}><span><small>${label}</small>${minutes == null ? '<b class="is-empty">Not yet</b>' : `<b>${rules.time(minutes)}</b>`}</span>${minutes == null ? "" : ui.icon("pencil", true)}</button>`;
 
   function todayCard(day) {
     const state = todayState(day);
@@ -53,6 +54,7 @@
             large: true,
             wide: true,
             action: day.in == null ? "home-punch-in" : "home-punch-out",
+            data: { focus: "punch" },
           });
     const half =
       day.leave && day.leave !== "full"
@@ -62,7 +64,7 @@
     const body = working
       ? `${line}${half}<div class="today__act"><div class="times">${timeButton("Punch in", day.in, "in")}${timeButton("Punch out", day.out, "out")}</div>${punch}</div>`
       : day.leave === "full" && day.shift
-        ? `<div>${ui.button("Change leave", { action: "home-leave" })}</div>`
+        ? `<div>${ui.button("Change leave", { action: "home-leave", data: { from: "today" } })}</div>`
         : "";
     return `<section class="card card__body today" aria-label="Today"><div class="row"><h2 class="mark mark--${state.mark}">${state.mark === "done" ? ui.icon("check", true) : ""}${state.title}</h2>${state.end}</div>${body}</section>`;
   }
@@ -71,6 +73,7 @@
   function safeRow(summary) {
     const { me, clock } = OT.user;
     const safe = rules.safeArrival(me, clock);
+    if (!safe) return "";
     const isToday = safe.iso === clock.today;
     const name = isToday
       ? "Today"
@@ -89,18 +92,17 @@
 
   function lateCard(summary) {
     const reset = rules.shortDate(`${rules.addMonths(summary.month, 1)}-01`);
-    const days = `${summary.lateDays} late ${summary.lateDays === 1 ? "day" : "days"}`;
     const cuts = summary.cuts.length;
     const used = cuts
-      ? `${summary.used} used after ${cuts} half-day ${cuts === 1 ? "cut" : "cuts"}`
-      : `${summary.used} used on ${days}`;
+      ? `${summary.used} used after ${ui.plural(cuts, "half-day cut")}`
+      : `${summary.used} used on ${ui.plural(summary.lateDays, "late day")}`;
     return `<section class="card" aria-labelledby="late-title"><div class="card__body late"><div class="row"><h2 id="late-title">Late minutes left</h2><span class="muted">Resets ${reset}</span></div><p class="late__number"><b>${summary.left}</b> of ${summary.limit} min</p>${ui.meter(summary)}<p class="muted">${summary.used ? used : "None used this month"}</p></div>${safeRow(summary)}</section>`;
   }
 
   /* This week, and the day that needs a punch */
   function weekCard(summary) {
     const { today } = OT.user.clock;
-    const monday = rules.addDays(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
+    const monday = rules.addDays(today, -rules.WEEK.indexOf(rules.weekday(today)));
     const days = rules.daysBetween(monday, rules.addDays(monday, 6)).map((iso) => tools.dayOf(iso));
     return `<section class="card week" aria-labelledby="week-title"><h2 id="week-title">This week</h2><div class="week__days">${days.map((day) => OT.dayEditor.cell(day, { action: "home-open-day", withName: true })).join("")}</div>${missingRow(summary)}</section>`;
   }
@@ -118,17 +120,23 @@
 
   const cutsBlock = (summary) =>
     summary.cuts.length
-      ? `<section class="stack" aria-label="Half-day cuts this month">${summary.cuts.map(ui.cutReason).join("")}</section>`
+      ? `<section class="stack" aria-label="Half-day cuts this month">${summary.cuts.map((cut) => ui.cutReason(cut)).join("")}</section>`
       : "";
 
+  /* Phones: a quiet row at the end. Computers: a button beside the date. */
+  const leaveButton = ui.button("Mark leave", {
+    iconName: "calendar-plus",
+    action: "home-leave",
+    data: { from: "header" },
+  });
   const leaveRow = () =>
-    `<div class="card"><button type="button" class="list-row"${ui.attributes("home-leave")}>${ui.icon("calendar-plus")}<span class="list-row__main">Mark a leave day</span>${ui.icon("chevron-right", true)}</button></div>`;
+    `<div class="card home__leave"><button type="button" class="list-row"${ui.attributes("home-leave", { from: "row" })}>${ui.icon("calendar-plus")}<span class="list-row__main">Mark a leave day</span>${ui.icon("chevron-right", true)}</button></div>`;
 
   function render() {
     const { clock } = OT.user;
     const summary = tools.month(rules.monthOf(clock.today));
     const today = summary.days.find((day) => day.iso === clock.today);
-    return `<div class="user-page"><header class="page-head"><h1>${rules.date(clock.today, { long: true })}</h1></header><div class="home"><div class="home__main">${todayCard(today)}${weekCard(summary)}</div><div class="home__side">${lateCard(summary)}${cutsBlock(summary)}${leaveRow()}</div></div></div>`;
+    return `<div class="user-page user-page--home"><header class="page-head"><h1>${rules.date(clock.today, { long: true })}</h1>${leaveButton}</header><div class="home"><div class="home__main">${todayCard(today)}${weekCard(summary)}</div><div class="home__side">${lateCard(summary)}${cutsBlock(summary)}${leaveRow()}</div></div></div>`;
   }
   OT.views["app-home"] = { area: "user", nav: "app-home", render };
 
@@ -148,7 +156,8 @@
   /** What the choice does, or why it cannot be saved. */
   function leaveResult() {
     const iso = leaveDate();
-    if (!iso) return { text: "Choose a date." };
+    /* While a year is being typed the date starts with 0. */
+    if (!iso || iso < "1000") return { text: "Choose a date." };
     const { me } = OT.user;
     if (iso < me.joined)
       return {
@@ -157,7 +166,7 @@
       };
     const day = tools.dayOf(iso);
     const special = me.special[iso];
-    if (special?.holiday && !special.weekOff)
+    if (special?.holiday)
       return {
         problem: true,
         text: `${rules.date(iso)} is already a holiday (${ui.escape(special.holiday)}). You do not need leave.`,
@@ -192,7 +201,9 @@
       leave.when,
       "home-leave-when",
       { wide: true },
-    )}${leave.when === "date" ? ui.field("leave-date", "Date", { type: "date", value: leave.date, attrs: `min="${OT.user.me.joined}" data-action="home-leave-date"` }) : ""}${ui.segmented("How much of the day", LEAVE_TYPES, leave.type, "home-leave-type", { wide: true })}<p id="leave-effect" class="effect" role="status"></p><div class="leave-foot">${entryOf(leaveDate()).leave ? ui.button("Remove leave", { action: "home-leave-remove" }) : ""}${ui.button("Mark leave", { kind: "primary", action: "home-leave-save", large: true })}</div>`;
+    )}${leave.when === "date" ? ui.field("leave-date", "Date", { type: "date", value: leave.date, attrs: `min="${OT.user.me.joined}" data-action="home-leave-date"` }) : ""}${ui.segmented("How much of the day", LEAVE_TYPES, leave.type, "home-leave-type", { wide: true })}<p id="leave-effect" class="effect" role="status"></p><div id="leave-foot" class="leave-foot"></div>`;
+  const leaveFoot = (canSave) =>
+    `${entryOf(leaveDate()).leave ? ui.button("Remove leave", { action: "home-leave-remove" }) : ""}${ui.button("Mark leave", { kind: "primary", action: "home-leave-save", large: true, disabled: !canSave })}`;
 
   function updateLeave({ redraw = true } = {}) {
     const box = document.getElementById("leave-form");
@@ -203,7 +214,7 @@
     const effect = document.getElementById("leave-effect");
     effect.innerHTML = result.text;
     effect.classList.toggle("problem-text", Boolean(result.problem));
-    box.querySelector('[data-action="home-leave-save"]').disabled = !result.ready;
+    document.getElementById("leave-foot").innerHTML = leaveFoot(result.ready);
     if (redraw && key)
       box.querySelector(`[data-action="${key[0]}"][data-value="${key[1]}"]`)?.focus();
   }
@@ -226,10 +237,11 @@
     const day = tools.dayOf(clock.today);
     /* The preview jumps to four minutes after the day ends: 6:34 pm. */
     const now = Math.max(clock.now, rules.expected(day.shift, day.leave).end + 4);
-    tools.change(`Punched out at ${rules.time(now)}`, () => {
+    const save = () => {
       clock.now = now;
       me.entries[clock.today].out = now;
-    });
+    };
+    tools.change(`Punched out at ${rules.time(now)}`, save, { isPunch: true });
   }
 
   Object.assign(OT.actions, {
@@ -238,6 +250,7 @@
       tools.change(
         `Punched in at ${rules.time(now)}`,
         (me) => (me.entries[today] = { ...me.entries[today], in: now }),
+        { isPunch: true },
       );
     },
     "home-punch-out": punchOut,

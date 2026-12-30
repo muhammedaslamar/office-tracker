@@ -9,8 +9,7 @@
   const clock = () => OT.admin.clock;
   const thisMonth = () => rules.monthOf(clock().today);
   const monthOf = (person, month = thisMonth()) => rules.month(person, month, clock());
-  const firstName = (person) => ui.escape(person.name.split(" ")[0]);
-  const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+  const firstName = (person) => person.name.split(" ")[0];
   const matches = (query, ...texts) =>
     texts.join(" ").toLowerCase().includes(query.trim().toLowerCase());
 
@@ -21,7 +20,7 @@
   }
 
   /* Text for one value */
-  const none = '<span class="muted" aria-hidden="true">-</span><span class="sr-only">None</span>';
+  const none = '<span class="sr-only">None</span>';
   const timeOrNone = (minutes) => (minutes == null ? none : rules.time(minutes));
   const minutesOrNone = (minutes) => (minutes ? `${minutes} min` : none);
   const nextDay = (shift) => (shift.end > 1440 ? ' <span class="muted">next day</span>' : "");
@@ -41,6 +40,12 @@
     return day.leave ? `Late, ${rules.LEAVE_LABELS[day.leave].toLowerCase()}` : "Late";
   };
   const status = (day) => ui.status({ status: day.status, label: statusWord(day) });
+
+  const edited = (day) =>
+    day.edited
+      ? `<span class="edited">${ui.icon("pencil", true)}Edited ${rules.shortDate(day.edited)}</span>`
+      : "";
+  const statusAndEdit = (day) => `<div class="status-cell">${status(day)}${edited(day)}</div>`;
 
   /* Parts of a table */
   const personLabel = (person) => `${ui.avatar(person.name)}<span>${ui.escape(person.name)}</span>`;
@@ -114,50 +119,90 @@
     if (custom) options.push(["custom", "Custom dates"]);
     return ui.select(id, "Period", options, value, { hideLabel: true, action });
   };
-  function periodPicker(id, period, action) {
-    const limits = `min="${firstDay()}" max="${clock().today}" data-action="${action}"`;
-    const error = `Use ${rules.shortDate(firstDay())} to ${rules.shortDate(clock().today)}`;
-    const dates = period.month
-      ? ""
-      : `<div class="period__dates">${[
-          ["from", "From"],
-          ["to", "To"],
-        ]
-          .map(([key, label]) =>
-            ui.field(`${id}-${key}`, label, {
-              type: "date",
-              value: period[key],
-              attrs: limits,
-              error,
-            }),
-          )
-          .join("")}</div>`;
-    return `<div class="period">${monthSelect(`${id}-month`, period.month ?? "custom", action, true)}${dates}</div>`;
+  const periodSelect = (id, period, action) =>
+    monthSelect(`${id}-month`, period.month ?? "custom", action, true);
+  function periodDates(id, period, action) {
+    if (period.month) return "";
+    const attrs = `min="${firstDay()}" max="${clock().today}" data-action="${action}"`;
+    const input = (key, label) =>
+      ui.field(`${id}-${key}`, label, { type: "date", value: period[key], attrs });
+    return `<div class="period-dates">${input("from", "From")}${input("to", "To")}</div>`;
   }
-  /** The new period after a change, or null while a typed date is not complete or not allowed. */
-  function changePeriod(period, element) {
-    if (element.matches("select"))
-      return element.value === "custom" ? { ...period, month: null } : monthPeriod(element.value);
-    if (!element.value || !element.checkValidity()) {
-      element.closest(".field").classList.add("field--error");
-      element.setAttribute("aria-invalid", "true");
-      return null;
+
+  /* Custom dates. While someone types, each part of a date is a change, so the fields are never drawn again. */
+  function showDateError(input, text) {
+    input.closest(".field").classList.toggle("field--error", Boolean(text));
+    input.toggleAttribute("aria-invalid", Boolean(text));
+    if (text) input.setAttribute("aria-invalid", "true");
+    const error = document.getElementById(`${input.id}-error`);
+    if (error.textContent !== text) error.textContent = text;
+  }
+  function checkDates(input) {
+    const [from, to] = input.closest(".period-dates").querySelectorAll("input");
+    const isAllowed = (field) => field.value !== "" && field.checkValidity();
+    for (const field of [from, to]) if (isAllowed(field)) showDateError(field, "");
+    if (!isAllowed(input))
+      return { error: `Use ${rules.shortDate(firstDay())} to ${rules.shortDate(clock().today)}` };
+    if (!isAllowed(from) || !isAllowed(to)) return {};
+    if (from.value > to.value)
+      return {
+        error: input === from ? "After the end date" : "Before the start date",
+      };
+    return { period: { month: null, from: from.value, to: to.value } };
+  }
+  document.addEventListener("focusout", ({ target }) => {
+    if (!target.isConnected || !target.matches(".admin-page .period-dates input")) return;
+    const { error } = checkDates(target);
+    if (error) showDateError(target, error);
+  });
+  /** Runs apply(period, redraw) for the month select or a date field. A date field waits for a pause in
+      the typing, then updates only the results. */
+  let dateTimer;
+  function changePeriod(period, element, apply) {
+    clearTimeout(dateTimer);
+    if (element.matches("select")) {
+      const isCustom = element.value === "custom";
+      apply(isCustom ? { ...period, month: null } : monthPeriod(element.value), OT.render);
+      return;
     }
-    const next = { ...period, [element.id.endsWith("-from") ? "from" : "to"]: element.value };
-    if (next.from > next.to) next.from = next.to = element.value;
-    return next;
+    dateTimer = setTimeout(() => {
+      if (!element.isConnected) return;
+      const { period: next, error } = checkDates(element);
+      if (error) showDateError(element, error);
+      else if (next) apply(next, refresh);
+    }, 700);
+  }
+  /** Draws only the parts marked data-live, so a field in use stays as it is. */
+  function refresh() {
+    const { hash } = location;
+    const key = Object.keys(OT.views)
+      .filter((name) => hash === `#${name}` || hash.startsWith(`#${name}-`))
+      .sort((a, b) => b.length - a.length)[0];
+    const next = document.createElement("div");
+    next.innerHTML = OT.views[key].render(hash.slice(key.length + 2));
+    for (const old of document.querySelectorAll("[data-live]"))
+      old.replaceWith(next.querySelector(`[data-live="${old.dataset.live}"]`));
+  }
+
+  /** Reads out a result count, after the typing stops. */
+  let countTimer;
+  function announceCount(text) {
+    clearTimeout(countTimer);
+    countTimer = setTimeout(() => ui.announce(text), 400);
+  }
+  const focusOn = (id) => document.getElementById(id)?.focus();
+
+  /** Opens a person from a row or a link. A link with Control, Command or Shift is left to the browser. */
+  function openFrom(element, event, period) {
+    if (element.matches("a") && (event.ctrlKey || event.metaKey || event.shiftKey)) return;
+    event.preventDefault();
+    OT.adminParts.openUser(element.dataset.id, period);
   }
 
   const downloadToast = (name, detail = "") =>
     ui.toast(`Prototype: ${slug(name)}.xlsx would download${detail ? `, ${detail}` : ""}`);
   const downloadPerson = (person, period = monthPeriod()) =>
     downloadToast(`${person.name} ${periodName(period)}`);
-
-  const cutNotice = (person, cut) =>
-    ui.notice(
-      `Half-day salary cut on ${rules.date(cut.iso)}`,
-      `${firstName(person)} reached ${cut.reached} late minutes and the limit is ${cut.limit}. The largest late day, ${cut.minutes} min, becomes a half-day cut. That leaves ${cut.after} min used.`,
-    );
 
   /** Copies the text of an element. Older rules for local files need the second way. */
   async function copy(element) {
@@ -177,7 +222,6 @@
     thisMonth,
     monthOf,
     firstName,
-    plural,
     matches,
     reset,
     onReset: (run) => resets.push(run),
@@ -188,6 +232,8 @@
     shiftText,
     statusWord,
     status,
+    edited,
+    statusAndEdit,
     personLabel,
     leftCell,
     menuButton,
@@ -196,14 +242,18 @@
     changeSort,
     sortSelect,
     readSort,
+    months,
     monthPeriod,
     periodName,
     monthSelect,
-    periodPicker,
+    periodSelect,
+    periodDates,
     changePeriod,
+    announceCount,
+    focusOn,
+    openFrom,
     downloadToast,
     downloadPerson,
-    cutNotice,
     copy,
   };
 })();

@@ -13,8 +13,6 @@
   const view = structuredClone(START);
   const reset = (changes = {}) => Object.assign(view, structuredClone(START), changes);
 
-  const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
-
   /** The chosen period: its days up to today, totals and cuts. */
   function period() {
     const { today } = OT.user.clock;
@@ -27,7 +25,7 @@
   }
   function report({ from, to }) {
     const { me, clock } = OT.user;
-    const { days, cuts } = tools.range(from, to);
+    const { days, cuts } = rules.range(me, from, to, clock);
     const isCut = (day) => cuts.some((cut) => cut.iso === day.iso);
     return {
       all: days,
@@ -35,10 +33,7 @@
       cuts,
       used: days.reduce((sum, day) => sum + (isCut(day) ? 0 : day.late), 0),
       lateDays: days.filter((day) => day.late).length,
-      leaveDays: days.reduce(
-        (sum, day) => sum + (day.leave ? (day.leave === "full" ? 1 : 0.5) : 0),
-        0,
-      ),
+      leaveDays: rules.countLeave(days),
     };
   }
 
@@ -50,7 +45,32 @@
       options.push([key, rules.monthName(key)]);
     return options;
   }
-  function controls(chosen, isWrong) {
+  /** What is wrong with the custom dates: { fieldId: message }. A half-typed date starts with 0 or is empty. */
+  const isWhole = (iso) => Boolean(iso) && iso >= "1000";
+  function dateErrors({ month, from, to }) {
+    if (month) return {};
+    const first = OT.user.me.joined;
+    const last = OT.user.clock.today;
+    const isOutside = (iso) => iso < first || iso > last;
+    const outside = `Choose a date from ${rules.shortDate(first)} to ${rules.shortDate(last)}.`;
+    if (!isWhole(from)) return { "report-from": "Enter the full date." };
+    if (isOutside(from)) return { "report-from": outside };
+    if (!isWhole(to)) return { "report-to": "Enter the full date." };
+    if (isOutside(to)) return { "report-to": outside };
+    if (from > to) return { "report-to": `Must be on or after ${rules.shortDate(from)}.` };
+    return {};
+  }
+
+  function controls(chosen) {
+    const errors = dateErrors(chosen);
+    const dateField = (id, label, key) =>
+      ui.field(id, label, {
+        type: "date",
+        value: chosen[key],
+        showError: Boolean(errors[id]),
+        error: errors[id] ?? "",
+        attrs: `${limits} data-action="reports-date" data-key="${key}"`,
+      });
     const limits = `min="${OT.user.me.joined}" max="${OT.user.clock.today}"`;
     const dates =
       view.mode === "month"
@@ -58,7 +78,7 @@
             hideLabel: true,
             action: "reports-month",
           })
-        : `<div class="report-dates">${ui.field("report-from", "From", { type: "date", value: chosen.from, attrs: `${limits} data-action="reports-date" data-key="from"` })}${ui.field("report-to", "To", { type: "date", value: chosen.to, showError: isWrong, error: isWrong ? "Must be on or after the first date." : "", attrs: `${limits} data-action="reports-date" data-key="to"` })}</div>`;
+        : `<div class="report-dates">${dateField("report-from", "From", "from")}${dateField("report-to", "To", "to")}</div>`;
     return `<div class="report-controls">${ui.segmented(
       "Period",
       [
@@ -87,7 +107,7 @@
       all
         .slice(Math.max(0, index - gap), index + gap + 1)
         .every((other) => other === day || other.late < day.late);
-    const step = Math.max(1, Math.ceil(all.length / 5));
+    const step = Math.ceil(all.length / (all.length > 31 ? 4 : 5));
     const bar = (day, index) => {
       const isCut = day.status === "cut";
       const value = !day.late
@@ -117,11 +137,7 @@
       return first * sign || a.iso.localeCompare(b.iso);
     });
   }
-  const mondayOf = (iso) =>
-    rules.addDays(
-      iso,
-      -["mon", "tue", "wed", "thu", "fri", "sat", "sun"].indexOf(rules.weekday(iso)),
-    );
+  const mondayOf = (iso) => rules.addDays(iso, -rules.WEEK.indexOf(rules.weekday(iso)));
 
   /** Days in a row without a shift become one quiet row. */
   function rowsOf(days) {
@@ -142,8 +158,9 @@
       const key = mondayOf(day.iso);
       weeks.set(key, [...(weeks.get(key) ?? []), day]);
     }
+    const { joined } = OT.user.me;
     return [...weeks].map(([monday, list]) => ({
-      title: `${rules.shortDate(monday)} to ${rules.shortDate(rules.addDays(monday, 6))}`,
+      title: `${rules.shortDate(monday < joined ? joined : monday)} to ${rules.shortDate(rules.addDays(monday, 6))}`,
       late: list.reduce((sum, day) => sum + day.late, 0),
       rows: rowsOf(list),
     }));
@@ -164,8 +181,8 @@
   function table(list) {
     const columns = [
       { key: "date", label: "Date" },
-      { key: "in", label: "Punch in", sort: false },
-      { key: "out", label: "Punch out", sort: false },
+      { key: "in", label: "Punch in", number: true, sort: false },
+      { key: "out", label: "Punch out", number: true, sort: false },
       { key: "late", label: "Late", number: true },
       { key: "status", label: "Status", sort: false },
     ];
@@ -173,7 +190,7 @@
     const row = ({ day, off }) =>
       off
         ? `<tr class="is-quiet"><td>${offDates(off)}</td><td></td><td></td><td></td><td>${ui.status(off[0])}</td></tr>`
-        : `<tr${ui.attributes("reports-open", { iso: day.iso })}><td><button type="button" class="report-date"${ui.attributes("reports-open", { iso: day.iso, from: "button" })}>${rules.date(day.iso)}</button></td><td>${works(day) ? clock(day.in) : ""}</td><td>${works(day) ? clock(day.out) : ""}</td><td class="is-number">${day.late ? `${day.late} min` : ""}</td><td>${ui.status(day.status === "late" ? { ...day, label: "Late" } : day)}${editedNote(day)}</td></tr>`;
+        : `<tr${ui.attributes("reports-open", { iso: day.iso })}><td><button type="button" class="report-date"${ui.attributes("reports-open", { iso: day.iso, from: "button" })}>${rules.date(day.iso)}</button></td><td class="is-number">${works(day) ? clock(day.in) : ""}</td><td class="is-number">${works(day) ? clock(day.out) : ""}</td><td class="is-number">${day.late ? `${day.late} min` : ""}</td><td>${ui.status(day.status === "late" ? { ...day, label: "Late" } : day)}${editedNote(day)}</td></tr>`;
     const body = list
       .map(
         (group) =>
@@ -197,7 +214,7 @@
     const row = ({ day, off }) =>
       off
         ? `<li class="list-row is-quiet"><span class="list-row__main">${offDates(off)}</span><span>Week off</span></li>`
-        : `<li><button type="button" class="list-row"${ui.attributes("reports-open", { iso: day.iso })}><span class="list-row__main"><b class="strong">${rules.date(day.iso)}</b>${extra(day) ? `<small>${extra(day)}</small>` : ""}</span>${ui.status(day)}</button></li>`;
+        : `<li><button type="button" class="list-row"${ui.attributes("reports-open", { iso: day.iso, from: "list" })}><span class="list-row__main"><b class="strong">${rules.date(day.iso)}</b>${extra(day) ? `<small>${extra(day)}</small>` : ""}</span>${ui.status(day)}</button></li>`;
     return `<div class="report-list">${list.map((group) => `<section>${group.title ? `<h3>${group.title}</h3>` : ""}<ul class="card">${group.rows.map(row).join("")}</ul></section>`).join("")}</div>`;
   }
 
@@ -231,25 +248,56 @@
       ? rules.monthName(chosen.month)
       : `${rules.shortDate(chosen.from)} to ${rules.shortDate(chosen.to)}`;
 
+  function results(chosen) {
+    if (Object.keys(dateErrors(chosen)).length) return "";
+    const data = report(chosen);
+    const reasons = data.cuts.length
+      ? `<section class="report-reasons" aria-label="Reasons for half-day cuts">${data.cuts.map((cut) => ui.cutReason(cut)).join("")}</section>`
+      : "";
+    return `${totals(data, chosen.limit)}${chart(data)}${reasons}${daysBlock(data)}`;
+  }
+  const canDownload = (chosen) =>
+    !Object.keys(dateErrors(chosen)).length && report(chosen).days.length > 0;
+
   function render() {
     const chosen = period();
-    const isWrong = chosen.from > chosen.to;
-    const data = isWrong ? null : report(chosen);
-    const head = `<header class="page-head"><h1>Reports</h1>${ui.button("Download Excel", { iconName: "download", action: "reports-download", disabled: !data?.days.length })}</header>`;
-    const reasons = data?.cuts.length
-      ? `<section class="stack" aria-label="Reasons for half-day cuts">${data.cuts.map(ui.cutReason).join("")}</section>`
-      : "";
-    const picture = data ? chart(data) : "";
-    const content = data
-      ? `<p class="sr-only" role="status">${periodName(chosen)}: ${plural(data.lateDays, "late day")}</p>${totals(data, chosen.limit)}${picture || reasons ? `<div class="report-why${picture && reasons ? " has-both" : ""}">${picture}${reasons}</div>` : ""}${daysBlock(data)}`
-      : `<div class="card">${ui.empty("calendar-x", "Check the dates", "The first date is after the last date.")}</div>`;
-    return `<div class="user-page">${head}<div class="report">${controls(chosen, isWrong)}${content}</div></div>`;
+    const download = ui.button("Download Excel", {
+      iconName: "download",
+      action: "reports-download",
+      disabled: !canDownload(chosen),
+    });
+    return `<div class="user-page"><header class="page-head"><h1>Reports</h1>${download}</header><div class="report">${controls(chosen)}<div id="report-results" class="report">${results(chosen)}</div></div></div>`;
   }
+  const announceResults = () => {
+    const chosen = period();
+    if (Object.keys(dateErrors(chosen)).length) return;
+    ui.announce(`${periodName(chosen)}: ${ui.plural(report(chosen).lateDays, "late day")}`);
+  };
+
+  /** Redraws only what is under the date fields, so typing a date is never interrupted. */
+  function updateResults() {
+    const chosen = period();
+    document.getElementById("report-results").innerHTML = results(chosen);
+    document.querySelector('[data-action="reports-download"]').disabled = !canDownload(chosen);
+  }
+  /** isDone: the person has left the field, so a half-typed date is now a mistake. */
+  function showDateErrors(isDone) {
+    const fields = document.querySelector(".report-dates");
+    if (!fields) return;
+    const chosen = period();
+    const errors = isDone || (isWhole(chosen.from) && isWhole(chosen.to)) ? dateErrors(chosen) : {};
+    tools.showErrors(fields, errors, { focus: false });
+  }
+  document.addEventListener("focusout", ({ target }) => {
+    if (target.closest?.(".report-dates")) showDateErrors(true);
+  });
+
   OT.views["app-reports"] = { area: "user", nav: "app-reports", render };
 
   const set = (changes) => {
     Object.assign(view, changes);
     OT.render();
+    announceResults();
   };
   function download() {
     const chosen = period();
@@ -262,19 +310,11 @@
   Object.assign(OT.actions, {
     "reports-mode": (element) => set({ mode: element.dataset.value }),
     "reports-month": (element) => set({ month: element.value }),
-    /* While a year is being typed the value is a date like 0020-06-01. Wait for a real one. */
     "reports-date": (element) => {
-      if (element.value >= element.min && element.value <= element.max)
-        return set({ [element.dataset.key]: element.value });
-      if (element.value && element.value < "1000") return;
-      const { shortDate } = rules;
-      tools.showErrors(
-        element.closest(".report-dates"),
-        {
-          [element.id]: `Choose a date from ${shortDate(element.min)} to ${shortDate(element.max)}.`,
-        },
-        { focus: false },
-      );
+      view[element.dataset.key] = element.value;
+      showDateErrors(false);
+      updateResults();
+      announceResults();
     },
     "reports-late-only": (element) => set({ lateOnly: element.checked }),
     "reports-show-all": () => set({ lateOnly: false }),
@@ -297,18 +337,23 @@
   });
   addEventListener("hashchange", () => location.hash !== "#app-reports" && reset());
 
-  const scene = (name, size) => {
+  const scene = (name, title, size, changes) => {
     OT.scenes[name] = {
-      title: "Reports",
+      title,
       area: "user",
       size,
       open(show) {
         OT.setSampleDay("after");
-        reset({ month: "2026-05" });
+        reset(changes);
         show("app-reports");
       },
     };
   };
-  scene("reports", "phone");
-  scene("reports-desktop", "desktop");
+  scene("reports", "Reports", "phone", { month: "2026-05" });
+  scene("reports-custom", "Reports, custom dates", "phone", {
+    mode: "custom",
+    from: "2026-05-11",
+    to: "2026-06-12",
+  });
+  scene("reports-desktop", "Reports", "desktop", { month: "2026-05" });
 })();

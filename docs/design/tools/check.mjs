@@ -1,12 +1,14 @@
 /* Checks the prototype in Chrome: npm run design:check [-- <folder for screenshots>]
-   Every scene and page, at five widths: script errors, sideways scrolling, small touch targets and accessibility (axe). */
+   Every scene and page, at six widths: script errors, sideways scrolling, touch target height below 1024 px
+   and accessibility (axe). The two gallery pages skip the touch check, and All screens skips axe, because
+   it only shows other screens in frames. */
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium } from "@playwright/test";
 
-const WIDTHS = [360, 390, 768, 1024, 1440];
+const WIDTHS = [320, 360, 390, 768, 1024, 1440];
 const PAGES = ["all-screens", "design-system"];
-const AT_ONCE = 6;
+const AT_ONCE = 8;
 const shots = process.argv[2];
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const site = new URL("../index.html", import.meta.url).href;
@@ -54,7 +56,9 @@ async function check(hash, width) {
   if (hash !== "all-screens") {
     await page.addScriptTag({ path: axePath });
     const violations = await page.evaluate(async () => {
-      const result = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] });
+      const result = await window.axe.run(document, {
+        runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+      });
       return result.violations.map(
         (v) => `${v.id} (${v.nodes.length}): ${v.nodes[0].html.slice(0, 120)}`,
       );

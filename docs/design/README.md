@@ -35,12 +35,13 @@ A row of initials that showed who arrived when was removed, because it was slow 
 1. One main button on each screen.
 2. The brand colour is for the main action, selection and progress. Nothing else.
 3. Status is a small mark and a word. Never a large coloured area, and never colour alone.
-4. Late minutes always show what is left first.
+4. Home shows the late minutes that are left. Used minutes are the smaller text.
 5. Every change that can be undone offers Undo. Deleting a user needs their username typed.
-6. Space follows a 4 px grid. Corners are 6, 8 or 12 px. Only floating things have a shadow.
+6. Layout space follows a 4 px grid. Corners of boxes and controls are 6, 8 or 12 px. Large shadows are only
+   for things that float.
 7. Touch targets are at least 44 px high below 1024 px wide.
 8. Times are always written as 9:41 am. Words are short and in sentence case.
-9. Colours and sizes come from `css/tokens.css`. They are named by their job, so a dark theme can be
+9. Shared colours, type and space come from `css/tokens.css`. They are named by their job, so a dark theme can be
    added later.
 
 ## Layout
@@ -53,17 +54,21 @@ A row of initials that showed who arrived when was removed, because it was slow 
 
 ## Files
 
-| Path                 | What it holds                                                   |
-| -------------------- | --------------------------------------------------------------- |
-| `css/tokens.css`     | Colours, type, space, corners, shadows, motion                  |
-| `css/components.css` | Buttons, fields, tables, sheets and the other parts             |
-| `css/shell.css`      | Page frame and navigation                                       |
-| `js/rules.js`        | Dates and late-minute rules for the sample data                 |
-| `js/data.js`         | Made-up people and times                                        |
-| `js/ui.js`           | The parts as functions                                          |
-| `js/user`            | User app screens                                                |
-| `js/admin`           | Admin screens                                                   |
-| `tools/check.mjs`    | `npm run design:check`: errors, layout and accessibility checks |
+| Path                                               | What it holds                                                   |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| `css/tokens.css`                                   | Colours, type, space, corners, shadows, motion                  |
+| `css/components.css`                               | Buttons, fields, tables, sheets and the other parts             |
+| `css/shell.css`                                    | Page frame and navigation                                       |
+| `css/user.css`, `css/admin.css`, `css/gallery.css` | Styles for one group of screens                                 |
+| `js/app.js`                                        | Routes, page frame and clicks                                   |
+| `js/rules.js`                                      | Dates and late-minute rules for the sample data                 |
+| `js/data.js`                                       | Made-up people and times                                        |
+| `js/ui.js`                                         | The parts as functions                                          |
+| `js/user`                                          | User app screens                                                |
+| `js/admin`                                         | Admin screens                                                   |
+| `js/screens.js`, `js/system.js`                    | The All screens and Design system pages                         |
+| `js/icons.js`                                      | Lucide icons, built by `tools/icons.mjs`                        |
+| `tools/check.mjs`                                  | `npm run design:check`: errors, layout and accessibility checks |
 
 ## Research
 

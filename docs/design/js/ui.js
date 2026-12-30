@@ -44,7 +44,9 @@
   /** Browsers show times and dates in the device's format. This shows ours until the field is in use. */
   const pickerText = (type, value) => {
     if (!value) return "";
-    return type === "time" ? rules.time(rules.fromInput(value)) : rules.date(value, { year: true });
+    return type === "time"
+      ? rules.time(rules.fromInput(value))
+      : `${rules.shortDate(value).replace(/([a-z]{3})[a-z]*$/i, "$1")} ${value.slice(0, 4)}`;
   };
   const picker = (type, value, input) =>
     type === "time" || type === "date"
@@ -104,36 +106,37 @@
 
   /** One working day. now fills the bar up to the current time while the person is still at work. */
   function shiftLine(day, now) {
-    const { time } = OT.rules;
-    const { start, end } = day.shift;
+    const { time } = rules;
+    const { start, end } = rules.expected(day.shift, day.leave);
     const share = (minutes) =>
       `${Math.min(100, Math.max(0, ((minutes - start) / (end - start)) * 100))}%`;
-    const width = (from, to) => `calc(${share(to)} - ${share(from)})`;
-    const until = day.out ?? now ?? day.in;
-    const due = OT.rules.expected(day.shift, day.leave).start;
+    /* A few late minutes still get a part that can be seen. */
+    const inAt = day.late ? `max(${share(day.in)}, 10px)` : share(day.in);
+    const until = Math.max(day.out ?? now ?? day.in, day.in);
     const bars =
       day.in == null
         ? ""
-        : `${day.late ? `<i class="is-late" style="--from:${share(due)};--width:${width(due, day.in)}"></i>` : ""}<i style="--from:${share(day.in)};--width:${width(day.in, Math.max(until, day.in))}"></i>`;
-    const mark = (minutes) =>
-      minutes == null
-        ? ""
-        : `<span class="shift-line__mark" style="--at:${share(minutes)}"></span>`;
+        : `${day.late ? `<i class="is-late" style="--from:0%;--width:${inAt}"></i>` : ""}<i style="--from:${inAt};--width:max(0px, ${share(until)} - ${inAt})"></i>`;
+    const mark = (minutes, at) =>
+      minutes == null ? "" : `<span class="shift-line__mark" style="--at:${at}"></span>`;
     const label =
       day.in == null
         ? "Not punched in yet"
         : `Punched in at ${time(day.in)}${day.out == null ? "" : `, punched out at ${time(day.out)}`}`;
-    return `<div class="shift-line" role="img" aria-label="Shift ${time(start)} to ${time(end)}. ${label}"><div class="shift-line__track">${bars}</div>${mark(day.in)}${mark(day.out)}<div class="shift-line__ends"><span>Starts ${time(start)}</span><span>Ends ${time(end)}${end > 1440 ? ", next day" : ""}</span></div></div>`;
+    return `<div class="shift-line" role="img" aria-label="Shift ${time(start)} to ${time(end)}. ${label}"><div class="shift-line__track">${bars}</div>${mark(day.in, inAt)}${mark(day.out, share(day.out))}<div class="shift-line__ends"><span>Starts ${time(start)}</span><span>Ends ${time(end)}${end > 1440 ? ", next day" : ""}</span></div></div>`;
   }
 
   const notice = (title, text = "", { iconName = "circle-alert", late = false, end = "" } = {}) =>
     `<div class="notice${late ? " notice--late" : ""}">${icon(iconName)}<div class="notice__text"><b>${title}</b>${text ? `<p class="muted">${text}</p>` : ""}</div>${end}</div>`;
 
-  const cutReason = (cut) =>
+  /** Why a day became a cut. Give a first name when an admin reads it. */
+  const cutReason = (cut, { firstName } = {}) =>
     notice(
-      `${OT.rules.date(cut.iso)} is a half-day cut`,
-      `You reached ${cut.reached} late minutes and the limit is ${cut.limit}. Your largest late day, ${cut.minutes} min, is taken out. That leaves ${cut.after} min used.`,
+      `Half-day salary cut: ${rules.date(cut.iso)}`,
+      `${firstName ? `${escape(firstName)}'s` : "Your"} late minutes reached ${cut.reached}. The limit is ${cut.limit}. The day with the most late minutes, ${cut.minutes} min, is now a half-day salary cut. Those minutes no longer count, so ${cut.after} min are used in ${rules.monthName(rules.monthOf(cut.iso), false)}.`,
     );
+
+  const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
   const empty = (iconName, title, text, action = "") =>
     `<div class="empty">${icon(iconName)}<h2>${title}</h2><p>${text}</p>${action}</div>`;
@@ -156,27 +159,70 @@
       })
       .join("")}</tr></thead>`;
 
-  /** Opens a dialog. Phones get a bottom sheet. panel: from the right on wider screens. Returns the element. */
-  function openSheet({ title, subtitle = "", body, foot = "", panel = false, onClose }) {
+  /** Opens a dialog. Phones get a bottom sheet. panel: from the right on wider screens.
+      locked: only the sheet's own button closes it, for a code that is shown once. Returns the element. */
+  function openSheet({
+    title,
+    subtitle = "",
+    body,
+    foot = "",
+    panel = false,
+    locked = false,
+    onClose,
+  }) {
     closeSheet();
     const sheet = document.createElement("dialog");
     sheet.className = `sheet${panel ? " sheet--panel" : ""}`;
+    sheet.toggleAttribute("data-locked", locked);
     sheet.setAttribute("aria-labelledby", "sheet-title");
-    sheet.innerHTML = `<div class="sheet__head"><div><h1 id="sheet-title" tabindex="-1"${OT.embedded ? "" : " autofocus"}>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ""}</div>${iconButton("x", "Close", { action: "close-sheet" })}</div><div class="sheet__body">${body}</div>${foot ? `<div class="sheet__foot">${foot}</div>` : ""}`;
-    sheet.addEventListener("click", (event) => event.target === sheet && sheet.close());
+    sheet.innerHTML = `<div class="sheet__head"><div><h1 id="sheet-title" tabindex="-1"${OT.embedded ? "" : " autofocus"}>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ""}</div>${locked ? "" : iconButton("x", "Close", { action: "close-sheet" })}</div><div class="sheet__body">${body}</div>${foot ? `<div class="sheet__foot">${foot}</div>` : ""}`;
+    if (locked) {
+      sheet.addEventListener("cancel", (event) => event.preventDefault());
+      sheet.addEventListener(
+        "keydown",
+        (event) => event.key === "Escape" && event.preventDefault(),
+      );
+    } else {
+      sheet.addEventListener("click", (event) => event.target === sheet && sheet.close());
+    }
     sheet.addEventListener("close", () => {
       sheet.remove();
+      /* Takes away the history step, unless Back or a new page did that already. */
+      if (history.state?.sheet && !document.querySelector("dialog.sheet")) {
+        isSteppingBack = true;
+        history.back();
+      }
       onClose?.();
     });
     document.body.append(sheet);
     sheet.showModal();
+    addSheetStep();
     return sheet;
   }
-  const closeSheet = () => document.querySelector("dialog.sheet")?.close();
+  const closeSheet = () => document.querySelector("dialog.sheet[open]")?.close();
+
+  /* Back closes an open sheet first, as phone users expect. */
+  let isSteppingBack = false;
+  function addSheetStep() {
+    if (!OT.embedded && !isSteppingBack && !history.state?.sheet)
+      history.pushState({ sheet: true }, "");
+  }
+  addEventListener("popstate", () => {
+    const sheet = document.querySelector("dialog.sheet[open]");
+    if (isSteppingBack) {
+      /* The step of the last sheet is gone. A sheet that opened meanwhile gets its own. */
+      isSteppingBack = false;
+      if (sheet) addSheetStep();
+      return;
+    }
+    if (!sheet || history.state?.sheet) return;
+    if (sheet.hasAttribute("data-locked")) addSheetStep();
+    else sheet.close();
+  });
 
   /** items: { label, iconName, danger, run }. */
   function openMenu(anchor, items) {
-    document.querySelector(".menu")?.remove();
+    if (anchor.getAttribute("aria-expanded") === "true") return;
     const menu = document.createElement("div");
     menu.className = "menu";
     menu.popover = "auto";
@@ -195,10 +241,12 @@
       }),
     );
     menu.addEventListener("keydown", (event) => {
-      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-      if (!step) return;
+      if (event.key === "Tab") return menu.hidePopover();
+      const at = buttons.indexOf(document.activeElement);
+      const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[event.key];
+      if (next === undefined) return;
       event.preventDefault();
-      buttons.at((buttons.indexOf(document.activeElement) + step) % buttons.length).focus();
+      buttons.at(next % buttons.length).focus();
     });
     menu.addEventListener("toggle", (event) => {
       anchor.setAttribute("aria-expanded", event.newState === "open");
@@ -213,28 +261,57 @@
     buttons[0].focus();
   }
 
-  /** A short message. undo adds an Undo button. */
+  /** Reads a message out to people who use a screen reader. */
+  const live = document.createElement("div");
+  live.className = "sr-only";
+  live.setAttribute("role", "status");
+  addEventListener("DOMContentLoaded", () => document.body.append(live));
+  const announce = (message) => (live.textContent = message);
+
+  /** A short message. undo adds an Undo button. It waits while someone points at it or uses it. */
   let toastTimer;
   function toast(message, undo) {
-    clearTimeout(toastTimer);
-    document.querySelector(".toast")?.remove();
+    const hide = () => {
+      clearTimeout(toastTimer);
+      const old = document.querySelector(".toast");
+      const hadFocus = old?.contains(document.activeElement);
+      old?.remove();
+      if (hadFocus) document.getElementById("main")?.focus({ preventScroll: true });
+    };
+    hide();
     const element = document.createElement("div");
     element.className = "toast";
-    element.setAttribute("role", "status");
-    element.innerHTML = `${icon("check")}<span>${message}</span>${undo ? button("Undo", { kind: "text" }) : ""}`;
-    element.querySelector("button")?.addEventListener("click", () => {
-      element.remove();
-      undo();
-    });
+    element.innerHTML = `${icon("check")}<span>${message}</span>${undo ? button("Undo", { kind: "text" }) : ""}${iconButton("x", "Close message")}`;
+    const buttons = [...element.querySelectorAll("button")];
+    buttons.at(-1).addEventListener("click", hide);
+    if (undo)
+      buttons[0].addEventListener("click", () => {
+        hide();
+        undo();
+        announce("Undone");
+      });
+    const wait = () => {
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hide, undo ? 20000 : 8000);
+    };
+    for (const type of ["pointerenter", "focusin"])
+      element.addEventListener(type, () => clearTimeout(toastTimer));
+    for (const type of ["pointerleave", "focusout"]) element.addEventListener(type, wait);
     document.body.append(element);
-    toastTimer = setTimeout(() => element.remove(), 8000);
+    announce(element.querySelector("span").textContent + (undo ? ". Control Z to undo." : ""));
+    wait();
   }
+  /* Undo is far away for the Tab key, so Control Z works too. */
+  document.addEventListener("keydown", (event) => {
+    const isUndo = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z";
+    if (!isUndo || event.target.closest("input, dialog")) return;
+    [...document.querySelectorAll(".toast .button")].at(0)?.click();
+  });
 
   OT.ui = {
     picker,
     escape,
     icon,
-    logo,
     brand,
     attributes,
     button,
@@ -257,5 +334,7 @@
     closeSheet,
     openMenu,
     toast,
+    announce,
+    plural,
   };
 })();

@@ -32,17 +32,13 @@
     const counted = days
       .filter((day) => day.status !== "cut")
       .reduce((sum, day) => sum + day.late, 0);
-    const leave = days.reduce(
-      (sum, day) => sum + (day.leave ? (day.leave === "full" ? 1 : 0.5) : 0),
-      0,
-    );
     const items = [
       [
         "Late minutes used",
         month ? `${summary.used} min <small>of ${summary.limit}</small>` : `${counted} min`,
       ],
       ["Late days", days.filter((day) => day.late).length],
-      ["Leave days", leave],
+      ["Leave days", rules.countLeave(days)],
       [
         "Half-day cuts",
         cuts.length
@@ -54,22 +50,18 @@
       const left = `<span${summary.isLow ? ' class="late-text"' : ""}>${summary.left} min</span>${ui.meter(summary, true)}`;
       items.unshift(["Late minutes left", left]);
     }
-    return `<dl class="facts">${items.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
+    return `<dl class="facts${month ? " facts--month" : ""}" data-live="facts">${items.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
   }
 
   /* Day-by-day report */
   const isQuiet = (day) => ["off", "holiday"].includes(day.status);
-  const edited = (day) =>
-    day.edited
-      ? `<span class="edited">${ui.icon("pencil", true)}Edited ${rules.shortDate(day.edited)}</span>`
-      : "";
   const reportRow = (day) => `<tr${isQuiet(day) ? ' class="is-quiet"' : ""}>
     <td class="cell-name">${rules.date(day.iso)}</td>
     <td class="is-number">${parts.timeOrNone(day.in)}</td>
     <td class="is-number">${parts.timeOrNone(day.out)}</td>
     <td class="is-number cell-value">${parts.minutesOrNone(day.late)}</td>
-    <td class="cell-status"><div class="report-status">${parts.status(day)}${edited(day)}</div></td>
-    <td class="cell-detail">${day.in == null ? "" : parts.punchText(day)}${edited(day)}</td></tr>`;
+    <td class="cell-status">${parts.statusAndEdit(day)}</td>
+    <td class="cell-detail">${day.in == null ? "" : parts.punchText(day)}${parts.edited(day)}</td></tr>`;
 
   function report(days) {
     const shown = days.filter((day) => !state.lateOnly || day.late).reverse();
@@ -111,9 +103,7 @@
   ];
   function calendar(person, month) {
     const { days } = parts.monthOf(person, month);
-    const blanks =
-      (["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(rules.weekday(days[0].iso)) + 6) %
-      7;
+    const blanks = rules.WEEK.indexOf(rules.weekday(days[0].iso));
     const cell = (day, index) =>
       `<li${index === 0 ? ` style="grid-column-start:${blanks + 1}"` : ""} class="${day.iso === parts.clock().today ? "is-today" : ""}${day.iso > parts.clock().today ? " is-ahead" : ""}"><span class="sr-only">${rules.date(day.iso)}: ${day.label}${day.edited ? ", edited later" : ""}</span><span aria-hidden="true"><b>${Number(day.iso.slice(8))}</b>${day.edited ? ui.icon("pencil", true) : ""}<small>${MARKS[day.status]?.(day) ?? ""}</small></span></li>`;
     const key = KEY.filter(([status]) => days.some((day) => day.status === status)).map(
@@ -121,7 +111,7 @@
     );
     if (days.some((day) => day.edited))
       key.push(`<li>${ui.icon("pencil", true)} Edited later</li>`);
-    return `<section class="card side-card"><h2>${rules.monthName(month)}</h2><div class="mini-week" aria-hidden="true">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => `<span>${name}</span>`).join("")}</div><ol class="mini-month">${days.map(cell).join("")}</ol><ul class="mini-key" aria-label="Key">${key.join("")}</ul></section>`;
+    return `<section class="card side-card"><h2>${rules.monthName(month)}</h2><div class="mini-week" aria-hidden="true">${rules.WEEK.map((name) => `<span>${name[0].toUpperCase()}${name.slice(1)}</span>`).join("")}</div><ol class="mini-month">${days.map(cell).join("")}</ol><ul class="mini-key" aria-label="Key">${key.join("")}</ul></section>`;
   }
 
   /** The weekly shift that applies at the end of the period, and special dates inside it. */
@@ -153,9 +143,9 @@
     const days = all.filter((day) => day.iso <= today && day.status !== "none");
     return `<div class="admin-page">${back}
       <header class="page-head user-head"><div class="user-title">${ui.avatar(person.name, true)}<div><h1>${ui.escape(person.name)}</h1><p><span>${ui.escape(person.username)}</span>${parts.account(person)}<span class="muted">Joined ${rules.shortDate(person.joined)} ${person.joined.slice(0, 4)}</span></p></div></div>
-        <div class="user-actions">${parts.periodPicker("admin-user", state.period, "admin-user-period")}${ui.button("Download Excel", { iconName: "download", action: "admin-user-download", data: { id } })}</div></header>
+        <div class="user-actions">${parts.periodSelect("admin-user", state.period, "admin-user-period")}${ui.button("Download Excel", { iconName: "download", action: "admin-user-download", data: { id } })}${parts.periodDates("admin-user", state.period, "admin-user-period")}</div></header>
       ${totals(person, days, cuts)}
-      <div class="user-columns">${report(days)}<div class="user-side">${cuts.map((cut) => parts.cutNotice(person, cut)).join("")}${calendar(person, month ?? rules.monthOf(to))}${weeklyShift(person)}</div></div></div>`;
+      <div class="user-columns" data-live="columns">${report(days)}<div class="user-side">${cuts.map((cut) => ui.cutReason(cut, { firstName: parts.firstName(person) })).join("")}${calendar(person, month ?? rules.monthOf(to))}${weeklyShift(person)}</div></div></div>`;
   }
 
   OT.views["admin-user"] = { area: "admin", nav: "admin-users", render };
@@ -164,13 +154,22 @@
     Object.assign(state, values);
     OT.render();
   };
+  const announceDays = () =>
+    parts.announceCount(
+      ui.plural(document.querySelectorAll(".admin-table--report tbody tr").length, "day"),
+    );
   Object.assign(OT.actions, {
     "admin-open-user": (element) => parts.openUser(element.dataset.id),
-    "admin-user-period": (element) => {
-      const period = parts.changePeriod(state.period, element);
-      if (period) change({ period });
+    "admin-user-period": (element) =>
+      parts.changePeriod(state.period, element, (period, redraw) => {
+        state.period = period;
+        redraw();
+        announceDays();
+      }),
+    "admin-user-late": (element) => {
+      change({ lateOnly: element.checked });
+      announceDays();
     },
-    "admin-user-late": (element) => change({ lateOnly: element.checked }),
     "admin-user-sort": (element) =>
       change({ sort: parts.changeSort(state.sort, element.dataset.key, []) }),
     "admin-user-order": (element) => change({ sort: parts.readSort(element) }),

@@ -42,7 +42,7 @@
       ? `<span class="status status--cut">${cuts.length}</span> <span class="muted">${cuts.map((cut) => rules.date(cut.iso)).join(", ")}</span>`
       : parts.none;
   const phoneLine = ({ lateDays, used, cuts }) =>
-    `${used} min used, ${parts.plural(lateDays, "late day")}${cuts.length ? `, <span class="problem-text">${parts.plural(cuts.length, "half-day cut")}</span>` : ""}`;
+    `${used} min used, ${ui.plural(lateDays, "late day")}${cuts.length ? `, <span class="problem-text">${ui.plural(cuts.length, "half-day cut")}</span>` : ""}`;
 
   const row = ({ person, summary }) => `<tr data-action="admin-summary-open" data-id="${person.id}">
     <td class="cell-name"><a class="person" href="#admin-user-${person.id}" data-action="admin-summary-open" data-id="${person.id}">${parts.personLabel(person)}${person.active ? "" : '<span class="muted small">Disabled</span>'}</a></td>
@@ -61,16 +61,17 @@
       [sum(values.used), "late minutes used"],
       [sum(values.lateDays), "late days"],
       [sum(values.leaveDays), "leave days"],
-      [sum(values.missing), "without punch-out"],
+      [sum(values.missing), "with no punch-out"],
       [sum(values.cuts), "half-day cuts"],
     ];
     return `<ul class="totals" aria-label="Totals">${items.map(([count, label]) => `<li><b>${count}</b> ${label}</li>`).join("")}</ul>`;
   }
 
+  const found = () =>
+    parts.people().filter((person) => parts.matches(state.query, person.name, person.username));
+
   function render() {
-    const rows = parts
-      .people()
-      .filter((person) => parts.matches(state.query, person.name, person.username))
+    const rows = found()
       .map((person) => ({ person, summary: parts.monthOf(person, state.month) }))
       .sort((a, b) => a.person.name.localeCompare(b.person.name));
     const table = rows.length
@@ -98,17 +99,22 @@
     Object.assign(state, values);
     OT.render();
   };
+  const filter = (values) => {
+    change(values);
+    parts.announceCount(ui.plural(found().length, "person", "people"));
+  };
   Object.assign(OT.actions, {
-    "admin-summary-search": (element) => change({ query: element.value }),
-    "admin-summary-clear": () => change({ query: "" }),
-    "admin-summary-month": (element) => change({ month: element.value }),
+    "admin-summary-search": (element) => filter({ query: element.value }),
+    "admin-summary-clear": () => {
+      filter({ query: "" });
+      parts.focusOn("admin-summary-search");
+    },
+    "admin-summary-month": (element) => filter({ month: element.value }),
     "admin-summary-sort": (element) =>
       change({ sort: parts.changeSort(state.sort, element.dataset.key, ["name", "left"]) }),
     "admin-summary-order": (element) => change({ sort: parts.readSort(element) }),
-    "admin-summary-open": (element, event) => {
-      event.preventDefault();
-      parts.openUser(element.dataset.id, parts.monthPeriod(state.month));
-    },
+    "admin-summary-open": (element, event) =>
+      parts.openFrom(element, event, parts.monthPeriod(state.month)),
     "admin-summary-download": () => parts.downloadToast(`summary ${rules.monthName(state.month)}`),
   });
 

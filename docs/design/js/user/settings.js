@@ -2,15 +2,15 @@
 (() => {
   const { ui, rules } = OT;
   const tools = OT.userTools;
-  const WEEK = [
-    ["mon", "Monday"],
-    ["tue", "Tuesday"],
-    ["wed", "Wednesday"],
-    ["thu", "Thursday"],
-    ["fri", "Friday"],
-    ["sat", "Saturday"],
-    ["sun", "Sunday"],
-  ];
+  const DAY_NAMES = {
+    mon: "Monday",
+    tue: "Tuesday",
+    wed: "Wednesday",
+    thu: "Thursday",
+    fri: "Friday",
+    sat: "Saturday",
+    sun: "Sunday",
+  };
   const today = () => OT.user.clock.today;
   const thisMonth = () => rules.monthOf(today());
 
@@ -18,12 +18,28 @@
   function toShift(startText, endText) {
     const start = rules.fromInput(startText);
     const end = rules.fromInput(endText);
-    if (start == null || end == null) return { error: "Enter a start and an end time." };
-    if (start === end) return { error: "The start and end cannot be the same." };
+    if (start == null) return { error: "Enter a start time.", wrong: "start" };
+    if (end == null) return { error: "Enter an end time.", wrong: "end" };
+    if (start === end) return { error: "The start and end cannot be the same.", wrong: "end" };
     return {
       shift: { start, end: end < start ? end + 1440 : end },
       note: end < start ? "Ends next day" : "",
     };
+  }
+
+  /** Writes the note under a pair of times and links it to them. Returns the id of the wrong field, or null. */
+  function checkPair(noteId, ids, { start, end }) {
+    const { error, wrong, note = "" } = toShift(start, end);
+    const text = document.getElementById(noteId);
+    text.textContent = error ?? note;
+    text.classList.toggle("problem-text", Boolean(error));
+    for (const [edge, id] of Object.entries(ids)) {
+      const input = document.getElementById(id);
+      input.setAttribute("aria-describedby", noteId);
+      if (edge === wrong) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+    }
+    return wrong ? ids[wrong] : null;
   }
 
   /* Shift editor. Times are strings from the inputs. */
@@ -39,19 +55,26 @@
       same: isSame,
       all: times(first),
       days: Object.fromEntries(
-        WEEK.map(([key]) => [key, { on: Boolean(week[key]), ...times(week[key] ?? first) }]),
+        rules.WEEK.map((key) => [key, { on: Boolean(week[key]), ...times(week[key] ?? first) }]),
       ),
     };
   }
 
+  const workingDays = () => rules.WEEK.map((key) => editor.days[key]).filter((day) => day.on);
+  const hasDifferentTimes = () => {
+    const [first, ...others] = workingDays();
+    return others.some((day) => day.start !== first.start || day.end !== first.end);
+  };
+
   const timeData = (day, edge) => ui.attributes("settings-shift-time", { day, edge });
-  function dayRow([key, name]) {
+  function dayRow(key) {
+    const name = DAY_NAMES[key];
     const day = editor.days[key];
     const input = (edge, label) =>
       ui.picker(
         "time",
         day[edge],
-        `<input class="input" type="time" id="shift-${key}-${edge}" aria-label="${name} ${label}" aria-describedby="shift-note-${key}" value="${day[edge]}"${timeData(key, edge)}>`,
+        `<input class="input" type="time" id="shift-${key}-${edge}" aria-label="${name} ${label}" value="${day[edge]}"${timeData(key, edge)}>`,
       );
     const times =
       !editor.same && day.on
@@ -65,24 +88,25 @@
     const times = editor.same
       ? `<div><div class="day-times">${ui.field("shift-start", "Start", { type: "time", value: all.start, attrs: attrs("start") })}${ui.field("shift-end", "End", { type: "time", value: all.end, attrs: attrs("end") })}</div><p class="shift-note" id="shift-note-all"></p></div>`
       : "";
-    return `<div class="row"><span class="strong">Same time for all working days</span>${ui.toggle("shift-same", "Same time for all working days", editor.same, "settings-shift-same")}</div>${times}<fieldset><legend class="field__label">Working days</legend><ul class="shift-days">${WEEK.map(dayRow).join("")}</ul><p class="problem-text" id="shift-error" role="alert"></p></fieldset>`;
+    const dropped =
+      editor.same && hasDifferentTimes()
+        ? '<p class="shift-note" id="shift-dropped">Your different times per day are removed when you save.</p>'
+        : "";
+    return `<div><label class="switch shift-same"><input type="checkbox" role="switch" id="shift-same"${editor.same ? " checked" : ""}${dropped ? ' aria-describedby="shift-dropped"' : ""}${ui.attributes("settings-shift-same")}><i></i><span class="strong">Same time for all working days</span></label>${dropped}</div>${times}<fieldset><legend class="field__label">Working days</legend><ul class="shift-days">${rules.WEEK.map(dayRow).join("")}</ul><p class="problem-text" id="shift-error" role="alert"></p></fieldset>`;
   }
 
-  /** Writes "Ends next day" or a problem under each pair of times. Returns the first field with a problem. */
+  /** Checks every pair of times on screen. Returns the first wrong field. */
   function checkTimes() {
-    const keys = editor.same
-      ? ["all"]
-      : WEEK.map(([key]) => key).filter((key) => editor.days[key].on);
-    let firstProblem = null;
-    for (const key of keys) {
-      const { start, end } = key === "all" ? editor.all : editor.days[key];
-      const { error, note = "" } = toShift(start, end);
-      const text = document.getElementById(`shift-note-${key}`);
-      text.textContent = error ?? note;
-      text.classList.toggle("problem-text", Boolean(error));
-      if (error) firstProblem ??= key === "all" ? "shift-start" : `shift-${key}-start`;
-    }
-    return firstProblem;
+    if (editor.same)
+      return checkPair("shift-note-all", { start: "shift-start", end: "shift-end" }, editor.all);
+    const wrong = rules.WEEK.filter((key) => editor.days[key].on).map((key) =>
+      checkPair(
+        `shift-note-${key}`,
+        { start: `shift-${key}-start`, end: `shift-${key}-end` },
+        editor.days[key],
+      ),
+    );
+    return wrong.find(Boolean) ?? null;
   }
   function redrawEditor() {
     const { id } = document.activeElement;
@@ -91,19 +115,25 @@
     if (id) document.getElementById(id)?.focus();
   }
 
+  function focusFirstDay() {
+    const input = document.getElementById("shift-mon");
+    input.setAttribute("aria-describedby", "shift-error");
+    input.focus();
+  }
+
   /** The week as typed, or null after showing what is wrong. */
   function readWeek() {
     const problem = checkTimes();
-    const hasDay = Object.values(editor.days).some((day) => day.on);
+    const hasDay = workingDays().length > 0;
     document.getElementById("shift-error").textContent = hasDay
       ? ""
       : "Turn on at least one working day.";
-    if (!hasDay) document.getElementById("shift-mon").focus();
+    if (!hasDay) focusFirstDay();
     else if (problem) document.getElementById(problem).focus();
     if (!hasDay || problem) return null;
     const read = (key) => (editor.same ? editor.all : editor.days[key]);
     return Object.fromEntries(
-      WEEK.map(([key]) => [
+      rules.WEEK.map((key) => [
         key,
         editor.days[key].on ? toShift(read(key).start, read(key).end).shift : null,
       ]),
@@ -141,7 +171,7 @@
   /* Page */
   function shiftText() {
     const { week } = OT.user.me.shifts.at(-1);
-    const off = WEEK.filter(([key]) => !week[key]).map(([, name]) => name.slice(0, 3));
+    const off = rules.WEEK.filter((key) => !week[key]).map((key) => DAY_NAMES[key].slice(0, 3));
     const work = rules.describeWeek(week).filter((group) => group.text !== "Week off");
     return [
       ...work.map((group) => `${group.days}, ${group.text}`),
@@ -204,7 +234,7 @@
       subtitle: `Applies from ${rules.monthName(thisMonth(), false)}. Older reports stay the same.`,
       body: sheetForm(
         "settings-limit-save",
-        `${ui.field("limit-minutes", "Late minutes allowed each month", { type: "number", inputmode: "numeric", value: minutes, attrs: `min="1" max="600"${ui.attributes("settings-limit-check")}` })}<p class="effect" id="limit-effect" role="status"></p>`,
+        `${ui.field("limit-minutes", "Late minutes allowed each month", { type: "number", inputmode: "numeric", value: minutes, attrs: `min="1" max="600"` })}<p class="effect" id="limit-effect" role="status"></p>`,
         "Save limit",
       ),
     });
@@ -213,14 +243,22 @@
   /** Says what the typed limit does to this month before it is saved. */
   function showLimitEffect() {
     const { minutes } = readLimit("limit-minutes");
+    const effect = document.getElementById("limit-effect");
+    if (!minutes) return (effect.textContent = "");
     const person = structuredClone(OT.user.me);
-    if (minutes) applyLimit(person, minutes);
+    applyLimit(person, minutes);
+    const old = tools.month(thisMonth()).cuts.map((cut) => cut.iso);
     const { cuts, left } = tools.month(thisMonth(), person);
-    const days = cuts.map((cut) => rules.date(cut.iso)).join(", ");
-    document.getElementById("limit-effect").textContent = !minutes
-      ? ""
-      : `You would have ${left} minutes left this month${cuts.length ? `, with ${cuts.length} half-day ${cuts.length === 1 ? "cut" : "cuts"} (${days})` : ""}.`;
+    const days = cuts.filter((cut) => !old.includes(cut.iso)).map((cut) => rules.date(cut.iso));
+    const list = [days.slice(0, -1).join(", "), days.at(-1)].filter(Boolean).join(" and ");
+    const makes = days.length
+      ? `This makes ${list} ${days.length === 1 ? "a half-day salary cut" : "half-day salary cuts"}. `
+      : "";
+    effect.textContent = `${makes}You will have ${ui.plural(left, "minute")} left.`;
   }
+  document.addEventListener("input", ({ target }) => {
+    if (target.id === "limit-minutes") showLimitEffect();
+  });
 
   let special = null;
   function specialForm() {
@@ -259,26 +297,25 @@
     });
   }
   function updateSpecial() {
+    const isWhole = special.date >= "1000";
     const old = OT.user.me.special[special.date];
     const effects = {
       holiday: "No punches needed on this day.",
       off: "No punches needed on this day.",
       timing: "Late minutes are counted from this start time.",
     };
-    document.getElementById("special-effect").textContent = !special.date
+    document.getElementById("special-effect").textContent = !isWhole
       ? ""
       : `${rules.date(special.date)}. ${effects[special.kind]}${old ? " This replaces what is there now." : ""}`;
-    const note = document.getElementById("special-note");
-    if (!note) return;
-    const { error, note: text = "" } = toShift(special.start, special.end);
-    note.textContent = error ?? text;
-    note.classList.toggle("problem-text", Boolean(error));
+    if (special.kind !== "timing") return;
+    checkPair("special-note", SPECIAL_TIMES, special);
   }
+  const SPECIAL_TIMES = { start: "special-start", end: "special-end" };
 
   function saveSpecial(form) {
     const { kind, date, name, start, end } = special;
     const errors = {};
-    if (!date) errors["special-date"] = "Choose a date.";
+    if (!date || date < "1000") errors["special-date"] = "Choose a date.";
     else if (date < OT.user.me.joined)
       errors["special-date"] =
         `You joined on ${rules.shortDate(OT.user.me.joined)}. Choose a later date.`;
@@ -286,10 +323,11 @@
       errors["special-name"] = "Enter the name of the holiday.";
     if (!tools.showErrors(form, errors)) return;
     const timing = toShift(start, end);
-    if (kind === "timing" && timing.error) return document.getElementById("special-start").focus();
+    if (kind === "timing" && timing.error)
+      return document.getElementById(SPECIAL_TIMES[timing.wrong]).focus();
     const values = {
       holiday: { holiday: name.trim() },
-      off: { holiday: "Week off", weekOff: true },
+      off: { weekOff: true },
       timing: timing.shift,
     };
     tools.change(`${rules.date(date)} added`, (me) => (me.special[date] = values[kind]));
@@ -311,7 +349,7 @@
       title: "Change password",
       body: sheetForm(
         "settings-password-save",
-        `${tools.passwordField("password-old", "Current password", { autocomplete: "current-password" })}${tools.passwordField("password-new", "New password")}`,
+        `${tools.passwordField("password-old", "Current password", { autocomplete: "current-password" })}${tools.newPasswordField("password-new", "New password")}`,
         "Change password",
       ),
     });
@@ -325,7 +363,8 @@
   function showCode() {
     ui.openSheet({
       title: "Save your recovery code",
-      subtitle: "It is shown only once.",
+      subtitle: "Use this code if you forget your password. It is shown only once.",
+      locked: true,
       body: sheetForm(
         "settings-code-saved",
         `${tools.codeBox(tools.newCode())}<div>${ui.checkbox("code-saved", "I have saved this code", false, "auth-code-check")}</div>`,
@@ -339,8 +378,13 @@
     "settings-shift": openShift,
     "settings-shift-same": (element) => {
       editor.same = element.checked;
-      if (!editor.same)
+      if (hasDifferentTimes()) {
+        /* Turning it off again brings the different times back. */
+        const { start, end } = workingDays()[0];
+        if (editor.same) editor.all = { start, end };
+      } else {
         for (const day of Object.values(editor.days)) Object.assign(day, editor.all);
+      }
       redrawEditor();
     },
     "settings-shift-day": (element) => {
@@ -357,7 +401,6 @@
       if (week) tools.change("Shift saved, from today", (me) => applyWeek(me, week));
     },
     "settings-limit": openLimit,
-    "settings-limit-check": showLimitEffect,
     "settings-limit-save": (form) => {
       const { minutes, error } = readLimit("limit-minutes");
       if (!tools.showErrors(form, error ? { "limit-minutes": error } : {})) return;
@@ -376,7 +419,10 @@
     },
     "settings-special-save": saveSpecial,
     "settings-special-remove": ({ dataset: { iso } }) =>
-      tools.change(`${rules.date(iso)} removed`, (me) => delete me.special[iso]),
+      tools.change(`${rules.date(iso)} removed`, (me) => delete me.special[iso], {
+        short: "Removed",
+        fallback: ['[data-action="settings-special-remove"]', '[data-action="settings-special"]'],
+      }),
     "settings-name": openName,
     "settings-name-save": (form) => {
       const values = tools.readForm(form);
@@ -396,8 +442,9 @@
       const values = tools.readForm(form);
       const errors = tools.required(values, {
         "password-old": "Enter your current password.",
-        "password-new": "Enter a new password.",
       });
+      const password = tools.passwordError(values["password-new"]);
+      if (password) errors["password-new"] = password;
       if (!errors["password-new"] && values["password-new"] === values["password-old"])
         errors["password-new"] = "Choose a password that is different from the current one.";
       if (!tools.showErrors(form, errors)) return;
@@ -426,5 +473,12 @@
   };
   scene("settings", "Settings", "phone");
   scene("shift-editor", "Shift editor", "phone", openShift);
+  scene("shift-editor-days", "Shift editor, different times", "phone", () => {
+    openShift();
+    editor.same = false;
+    Object.assign(editor.days.fri, { end: "17:00" });
+    Object.assign(editor.days.sat, { on: true, start: "22:00", end: "06:00" });
+    redrawEditor();
+  });
   scene("settings-desktop", "Settings", "desktop");
 })();

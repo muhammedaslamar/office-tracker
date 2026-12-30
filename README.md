@@ -41,7 +41,7 @@ The same checks run on GitHub for every push.
 Open [docs/design/index.html](docs/design/index.html) in a browser to try the clickable prototype. All names
 and times in it are made up. The design rules are in [docs/design/README.md](docs/design/README.md).
 
-`npm run design:check` tests the prototype at five screen widths. It needs Chrome.
+`npm run design:check` tests the prototype at six screen widths. It needs Chrome.
 
 ## Decisions
 

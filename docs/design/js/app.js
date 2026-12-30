@@ -52,14 +52,19 @@
             )
             .join("")}</select></label>`
         : "";
-    return `<header class="preview-bar"><p>Design preview</p><nav aria-label="Preview">${AREAS.map(([href, label, areas]) => `<a href="#${href}"${areas.includes(area) ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>${sample}</header>`;
+    return `<section class="preview-bar" aria-label="Design preview"><p>Design preview</p><nav aria-label="Preview">${AREAS.map(([href, label, areas]) => `<a href="#${href}"${areas.includes(area) ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>${sample}</section>`;
   };
 
   function frame(view, content) {
     const items = NAV[view.area];
     if (!items) return `<main id="main" tabindex="-1">${content}</main>`;
     const name = view.area === "admin" ? "Sample Admin" : OT.user.me.name;
-    return `<div class="shell shell--${view.area}"><aside class="shell__side"><div class="shell__brand">${ui.brand()}</div><nav class="shell__nav" aria-label="Main">${items.map(([href, iconName, label]) => `<a href="#${href}"${href === view.nav ? ' aria-current="page"' : ""}>${ui.icon(iconName)}${label}</a>`).join("")}</nav><div class="shell__me">${ui.avatar(name)}<span>${name}</span>${ui.iconButton("log-out", "Log out", { action: "log-out" })}</div></aside><main class="shell__main" id="main" tabindex="-1">${content}</main></div>`;
+    /* User app: Settings has "Log out". Admin has no settings, so phones get it at the top. */
+    const top =
+      view.area === "admin"
+        ? `<header class="shell__top">${ui.brand()}${ui.iconButton("log-out", "Log out", { action: "log-out" })}</header>`
+        : "";
+    return `<div class="shell shell--${view.area}">${top}<aside class="shell__side"><div class="shell__brand">${ui.brand()}</div><nav class="shell__nav" aria-label="Main">${items.map(([href, iconName, label]) => `<a href="#${href}"${href === view.nav ? ' aria-current="page"' : ""}>${ui.icon(iconName)}${label}</a>`).join("")}</nav><div class="shell__me">${ui.avatar(name)}<span>${ui.escape(name)}</span>${ui.iconButton("log-out", "Log out", { action: "log-out" })}</div></aside><main class="shell__main" id="main" tabindex="-1">${content}</main></div>`;
   }
 
   /** Draws the current route again. Keeps focus and scroll, so a filter or a sort feels in place. */
@@ -73,25 +78,32 @@
     const { view, param } = resolve(hash);
     const root = document.getElementById("app");
     const active = document.activeElement;
-    const focus =
-      active?.id && active.id !== "main" ? { id: active.id, at: active.selectionStart } : null;
-    const action = active?.dataset?.action && root.contains(active) ? { ...active.dataset } : null;
+    const caret = active?.type === "search" ? active.selectionStart : null;
     root.innerHTML = previewBar(view.area) + frame(view, view.render(param));
     view.after?.(root, param);
-    if (hash !== lastHash) {
-      scrollTo(0, 0);
-      if (lastHash !== undefined) document.getElementById("main").focus({ preventScroll: true });
-    } else if (focus) {
-      const element = document.getElementById(focus.id);
-      element?.focus({ preventScroll: true });
-      if (focus.at != null && element?.type === "search")
-        element.setSelectionRange(focus.at, focus.at);
-    } else if (action) {
-      [...root.querySelectorAll(`[data-action="${action.action}"]`)]
-        .find((el) => Object.entries(action).every(([k, v]) => el.dataset[k] === v))
-        ?.focus({ preventScroll: true });
+    const heading = root.querySelector("h1")?.textContent;
+    document.title = `${heading ? `${heading} - ` : ""}Office Tracker design`;
+    if (hash !== lastHash) scrollTo(0, 0);
+    if (lastHash !== undefined && !document.querySelector("dialog[open]")) {
+      const target = hash === lastHash ? sameControl(root, active) : null;
+      (target ?? document.getElementById("main")).focus({ preventScroll: true });
+      if (caret != null && target?.type === "search") target.setSelectionRange(caret, caret);
     }
     lastHash = hash;
+  }
+  /** Finds the control that had focus before the page was drawn again. data-focus links two that replace each other. */
+  function sameControl(root, old) {
+    if (!old || old === document.body) return null;
+    if (old.id && document.getElementById(old.id)) return document.getElementById(old.id);
+    const controls = [...root.querySelectorAll("[data-action]:not(:disabled)")];
+    const { focus, ...data } = old.dataset;
+    return (
+      controls.find((el) => focus && el.dataset.focus === focus) ??
+      controls.find(
+        (el) => data.action && Object.keys(data).every((k) => el.dataset[k] === data[k]),
+      ) ??
+      controls.find((el) => old.ariaLabel && el.ariaLabel === old.ariaLabel)
+    );
   }
 
   function openScene(name) {
@@ -105,6 +117,7 @@
 
   OT.go = (hash) => {
     if (location.hash === `#${hash}`) OT.render();
+    else if (history.state?.sheet) location.replace(`#${hash}`);
     else location.hash = hash;
   };
 
@@ -112,7 +125,6 @@
     "sample-day": (element) => {
       OT.setSampleDay(element.value);
       OT.go("app-home");
-      OT.render();
     },
     "log-out": () => OT.go("log-in"),
   });
@@ -125,10 +137,6 @@
     if (event.type === wanted) OT.actions[element.dataset.action]?.(element, event);
   };
   for (const type of ["click", "change", "input"]) document.addEventListener(type, run);
-  /* Rows that open something also work with the keyboard. */
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && event.target.matches("tr[data-action]")) event.target.click();
-  });
   addEventListener("hashchange", () => {
     ui.closeSheet();
     OT.render();
