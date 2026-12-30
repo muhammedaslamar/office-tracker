@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>User page | Office Tracker design</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../components.css" />
+    <link rel="stylesheet" href="../desktop.css" />
+  </head>
+  <body>
+    <div class="desk">
+      <aside class="side">
+        <p class="brand">
+          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+            <rect width="30" height="30" rx="8" fill="#0f5c4c" />
+            <path fill="#fff" d="M6 9h3v12H6zM10.500 9h5v12h-5z" />
+            <path fill="#fff" fill-opacity=".4" d="M17 9h7v12h-7z" /></svg
+          >Office Tracker
+        </p>
+        <nav aria-label="Admin">
+          <a href="admin-today.html"
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7v5l3.5 2" /></svg
+            >Today</a
+          ><a href="admin-attendance.html"
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg
+            >Attendance</a
+          ><a href="admin-summary.html"
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 20v-7M12 20V5M19 20v-11" /></svg
+            >Monthly summary</a
+          ><a href="admin-users.html" aria-current="page"
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="9" cy="8" r="3.5" />
+              <path
+                d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3 2.700 3 5.500"
+              /></svg
+            >Users</a
+          >
+        </nav>
+        <footer>
+          <p class="small soft">Logged in as<br /><b>Sample Admin</b></p>
+          <button type="button">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9" /></svg
+            >Log out
+          </button>
+        </footer>
+      </aside>
+      <main>
+        <header class="head">
+          <div>
+            <a class="small" href="admin-users.html">All users</a>
+            <h1>Owen Hart</h1>
+            <p class="soft">owen.hart</p>
+          </div>
+          <div class="filters">
+            <div class="field">
+              <label for="month">Month</label
+              ><select class="input" id="month">
+                <option>June 2026</option>
+                <option>May 2026</option>
+                <option>Custom dates</option>
+              </select>
+            </div>
+            <button class="button" type="button">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg
+              >Download Excel
+            </button>
+          </div>
+        </header>
+        <dl class="facts facts--over">
+          <div>
+            <dt>95 of 120 late minutes used</dt>
+            <dd style="margin-top: 10px">
+              <div class="minutes" role="img" aria-label="95 of 120 late minutes used, 25 left">
+                <i class="minutes__day" style="--m: 40"></i
+                ><i class="minutes__day" style="--m: 30"></i
+                ><i class="minutes__day" style="--m: 25"></i
+                ><i class="minutes__left" style="--m: 25"></i>
+              </div>
+            </dd>
+          </div>
+          <div>
+            <dt>Minutes left</dt>
+            <dd>25</dd>
+          </div>
+          <div>
+            <dt>Late days</dt>
+            <dd>4</dd>
+          </div>
+          <div>
+            <dt>Leave days</dt>
+            <dd>1</dd>
+          </div>
+          <div>
+            <dt>Half-day cuts</dt>
+            <dd>1</dd>
+          </div>
+        </dl>
+        <div class="columns">
+          <div class="stack">
+            <h2>June 2026</h2>
+            <div class="calendar">
+              <div class="calendar__head">Mon</div>
+              <div class="calendar__head">Tue</div>
+              <div class="calendar__head">Wed</div>
+              <div class="calendar__head">Thu</div>
+              <div class="calendar__head">Fri</div>
+              <div class="calendar__head">Sat</div>
+              <div class="calendar__head">Sun</div>
+              <button class="day is-ontime" type="button" aria-label="1 June, On time">
+                1<span>On time</span></button
+              ><button class="day is-late" type="button" aria-label="2 June, Late">
+                2<span>40 min</span></button
+              ><button class="day is-ontime" type="button" aria-label="3 June, On time">
+                3<span>On time</span></button
+              ><button class="day is-ontime" type="button" aria-label="4 June, On time">
+                4<span>On time</span></button
+              ><button class="day is-cut" type="button" aria-label="5 June, Half-day cut">
+                5<span>Cut</span></button
+              ><button class="day is-off" type="button" aria-label="6 June, Week off">
+                6<span>Off</span></button
+              ><button class="day is-off" type="button" aria-label="7 June, Week off">
+                7<span>Off</span></button
+              ><button class="day is-ontime" type="button" aria-label="8 June, On time">
+                8<span>On time</span></button
+              ><button class="day is-leave" type="button" aria-label="9 June, Leave">
+                9<span>Leave</span></button
+              ><button class="day is-ontime" type="button" aria-label="10 June, On time">
+                10<span>On time</span></button
+              ><button
+                class="day is-late day--edited"
+                type="button"
+                aria-label="11 June, Late, edited later"
+              >
+                11<span>30 min</span></button
+              ><button class="day is-ontime" type="button" aria-label="12 June, On time">
+                12<span>On time</span></button
+              ><button class="day is-off" type="button" aria-label="13 June, Week off">
+                13<span>Off</span></button
+              ><button class="day is-off" type="button" aria-label="14 June, Week off">
+                14<span>Off</span></button
+              ><button class="day is-holiday" type="button" aria-label="15 June, Holiday">
+                15<span>Holiday</span></button
+              ><button class="day is-late" type="button" aria-label="16 June, Late">
+                16<span>25 min</span></button
+              ><button class="day is-ontime day--today" type="button" aria-label="17 June, On time">
+                17<span>On time</span></button
+              ><button class="day day--future" type="button">18</button
+              ><button class="day day--future" type="button">19</button
+              ><button class="day day--future" type="button">20</button
+              ><button class="day day--future" type="button">21</button
+              ><button class="day day--future" type="button">22</button
+              ><button class="day day--future" type="button">23</button
+              ><button class="day day--future" type="button">24</button
+              ><button class="day day--future" type="button">25</button
+              ><button class="day day--future" type="button">26</button
+              ><button class="day day--future" type="button">27</button
+              ><button class="day day--future" type="button">28</button
+              ><button class="day day--future" type="button">29</button
+              ><button class="day day--future" type="button">30</button>
+            </div>
+            <div class="notice notice--cut">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 4 2.500 20h19zM12 10v4M12 17h.01" /></svg
+              ><b>Why Friday 5 June was cut</b>
+              <p class="small">
+                Late minutes reached 145 and the limit is 120. This was the largest late day, 50
+                min.
+              </p>
+            </div>
+            <h2>Weekly shift</h2>
+            <table class="weekly">
+              <tbody>
+                <tr>
+                  <td>Monday to Friday</td>
+                  <td class="num">9:30 am – 6:30 pm</td>
+                </tr>
+                <tr>
+                  <td>Saturday and Sunday</td>
+                  <td class="num">Week off</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="stack">
+            <div class="row">
+              <h2>Full report</h2>
+              <label class="check"><input type="checkbox" />Late days only</label>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col"><button type="button">Date, newest first</button></th>
+                  <th scope="col">Punch in</th>
+                  <th scope="col">Punch out</th>
+                  <th class="num" scope="col"><button type="button">Late</button></th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Wed, 17 June</td>
+                  <td>9:22 am</td>
+                  <td><span class="soft">–</span></td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-ontime">On time</span></td>
+                </tr>
+                <tr>
+                  <td>Tue, 16 June</td>
+                  <td>9:55 am</td>
+                  <td>6:34 pm</td>
+                  <td class="num">25 min</td>
+                  <td><span class="tag is-late">Late</span></td>
+                </tr>
+                <tr>
+                  <td>Mon, 15 June</td>
+                  <td><span class="soft">–</span></td>
+                  <td><span class="soft">–</span></td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-holiday">Holiday</span></td>
+                </tr>
+                <tr>
+                  <td>Sun, 14 June</td>
+                  <td><span class="soft">–</span></td>
+                  <td><span class="soft">–</span></td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-off">Week off</span></td>
+                </tr>
+                <tr>
+                  <td>Sat, 13 June</td>
+                  <td><span class="soft">–</span></td>
+                  <td><span class="soft">–</span></td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-off">Week off</span></td>
+                </tr>
+                <tr>
+                  <td>Fri, 12 June</td>
+                  <td>9:18 am</td>
+                  <td>6:37 pm</td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-ontime">On time</span></td>
+                </tr>
+                <tr>
+                  <td>Thu, 11 June</td>
+                  <td>10:00 am</td>
+                  <td>6:34 pm</td>
+                  <td class="num">30 min</td>
+                  <td><span class="tag is-late">Late</span></td>
+                </tr>
+                <tr>
+                  <td>Wed, 10 June</td>
+                  <td>9:19 am</td>
+                  <td>6:31 pm</td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-ontime">On time</span></td>
+                </tr>
+                <tr>
+                  <td>Tue, 9 June</td>
+                  <td><span class="soft">–</span></td>
+                  <td><span class="soft">–</span></td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-leave">Leave</span></td>
+                </tr>
+                <tr>
+                  <td>Mon, 8 June</td>
+                  <td>9:20 am</td>
+                  <td>6:40 pm</td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-ontime">On time</span></td>
+                </tr>
+                <tr>
+                  <td>Sun, 7 June</td>
+                  <td><span class="soft">–</span></td>
+                  <td><span class="soft">–</span></td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-off">Week off</span></td>
+                </tr>
+                <tr>
+                  <td>Sat, 6 June</td>
+                  <td><span class="soft">–</span></td>
+                  <td><span class="soft">–</span></td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-off">Week off</span></td>
+                </tr>
+                <tr>
+                  <td>Fri, 5 June</td>
+                  <td>10:20 am</td>
+                  <td>6:31 pm</td>
+                  <td class="num">50 min</td>
+                  <td><span class="tag is-cut">Half-day cut</span></td>
+                </tr>
+                <tr>
+                  <td>Thu, 4 June</td>
+                  <td>9:22 am</td>
+                  <td>6:43 pm</td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-ontime">On time</span></td>
+                </tr>
+                <tr>
+                  <td>Wed, 3 June</td>
+                  <td>9:29 am</td>
+                  <td>6:40 pm</td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-ontime">On time</span></td>
+                </tr>
+                <tr>
+                  <td>Tue, 2 June</td>
+                  <td>10:10 am</td>
+                  <td>6:37 pm</td>
+                  <td class="num">40 min</td>
+                  <td><span class="tag is-late">Late</span></td>
+                </tr>
+                <tr>
+                  <td>Mon, 1 June</td>
+                  <td>9:17 am</td>
+                  <td>6:34 pm</td>
+                  <td class="num"><span class="soft">–</span></td>
+                  <td><span class="tag is-ontime">On time</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

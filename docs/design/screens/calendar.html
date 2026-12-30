@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calendar | Office Tracker design</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../components.css" />
+    <link rel="stylesheet" href="../phone.css" />
+  </head>
+  <body>
+    <div class="phone">
+      <div class="statusbar" aria-hidden="true"><span>9:41</span><i></i></div>
+      <header class="topbar"><h1>Calendar</h1></header>
+      <main>
+        <div class="monthpick">
+          <button class="icon-button" type="button" aria-label="Previous month">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m14 6-6 6 6 6" />
+            </svg>
+          </button>
+          <h2>June 2026</h2>
+          <button class="icon-button" type="button" aria-label="Next month">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m10 6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+        <div class="calendar">
+          <div class="calendar__head">Mon</div>
+          <div class="calendar__head">Tue</div>
+          <div class="calendar__head">Wed</div>
+          <div class="calendar__head">Thu</div>
+          <div class="calendar__head">Fri</div>
+          <div class="calendar__head">Sat</div>
+          <div class="calendar__head">Sun</div>
+          <button class="day is-ontime" type="button" aria-label="1 June, On time">
+            1<span>On time</span></button
+          ><button class="day is-late" type="button" aria-label="2 June, Late">
+            2<span>4 min</span></button
+          ><button class="day is-ontime" type="button" aria-label="3 June, On time">
+            3<span>On time</span></button
+          ><button class="day is-late" type="button" aria-label="4 June, Late">
+            4<span>2 min</span></button
+          ><button class="day is-ontime" type="button" aria-label="5 June, On time">
+            5<span>On time</span></button
+          ><button class="day is-off" type="button" aria-label="6 June, Week off">
+            6<span>Off</span></button
+          ><button class="day is-off" type="button" aria-label="7 June, Week off">
+            7<span>Off</span></button
+          ><button class="day is-late" type="button" aria-label="8 June, Late">
+            8<span>9 min</span></button
+          ><button class="day is-leave" type="button" aria-label="9 June, Leave">
+            9<span>Leave</span></button
+          ><button
+            class="day is-late day--edited"
+            type="button"
+            aria-label="10 June, Late, edited later"
+          >
+            10<span>7 min</span></button
+          ><button class="day is-ontime" type="button" aria-label="11 June, On time">
+            11<span>On time</span></button
+          ><button
+            class="day is-late day--edited"
+            type="button"
+            aria-label="12 June, Late, edited later"
+          >
+            12<span>25 min</span></button
+          ><button class="day is-off" type="button" aria-label="13 June, Week off">
+            13<span>Off</span></button
+          ><button class="day is-off" type="button" aria-label="14 June, Week off">
+            14<span>Off</span></button
+          ><button class="day is-holiday" type="button" aria-label="15 June, Holiday">
+            15<span>Holiday</span></button
+          ><button class="day is-missing" type="button" aria-label="16 June, No punch-out">
+            16<span>No out</span></button
+          ><button class="day is-late day--today" type="button" aria-label="17 June, Late">
+            17<span>11 min</span></button
+          ><button class="day day--future" type="button">18</button
+          ><button class="day day--future" type="button">19</button
+          ><button class="day day--future" type="button">20</button
+          ><button class="day day--future" type="button">21</button
+          ><button class="day day--future" type="button">22</button
+          ><button class="day day--future" type="button">23</button
+          ><button class="day day--future" type="button">24</button
+          ><button class="day day--future" type="button">25</button
+          ><button class="day day--future" type="button">26</button
+          ><button class="day day--future" type="button">27</button
+          ><button class="day day--future" type="button">28</button
+          ><button class="day day--future" type="button">29</button
+          ><button class="day day--future" type="button">30</button>
+        </div>
+        <p class="small soft">
+          A dot in the corner means the day was edited later. Tap a day to see or change it.
+        </p>
+        <div class="legend">
+          <span class="tag is-ontime">On time</span><span class="tag is-late">Late</span
+          ><span class="tag is-leave">Leave</span><span class="tag is-off">Week off</span
+          ><span class="tag is-holiday">Holiday</span
+          ><span class="tag is-missing">No punch-out</span
+          ><span class="tag is-cut">Half-day cut</span>
+        </div>
+      </main>
+      <nav class="tabs" aria-label="Main">
+        <a href="home-before.html"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></svg
+          >Home</a
+        ><a href="calendar.html" aria-current="page"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="4" y="5" width="16" height="15" rx="2" />
+            <path d="M4 10h16M8 3v4M16 3v4" /></svg
+          >Calendar</a
+        ><a href="reports.html"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7" /></svg
+          >Reports</a
+        ><a href="settings.html"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+            <circle cx="16" cy="7" r="2.6" />
+            <circle cx="8" cy="17" r="2.6" /></svg
+          >Settings</a
+        >
+      </nav>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Home, before punch-in | Office Tracker design</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../components.css" />
+    <link rel="stylesheet" href="../phone.css" />
+  </head>
+  <body>
+    <div class="phone">
+      <header class="month">
+        <div class="statusbar" aria-hidden="true"><span>9:12</span><i></i></div>
+        <div class="month__body">
+          <p class="month__date">Wednesday, 17 June</p>
+          <h1 class="month__number">
+            <strong>73</strong><span>late minutes<br />left in June</span>
+          </h1>
+          <div class="minutes" role="img" aria-label="47 of 120 late minutes used, 73 left">
+            <i class="minutes__day" style="--m: 4"></i><i class="minutes__day" style="--m: 2"></i
+            ><i class="minutes__day" style="--m: 9"></i><i class="minutes__day" style="--m: 7"></i
+            ><i class="minutes__day" style="--m: 25"></i
+            ><i class="minutes__left" style="--m: 73"></i>
+          </div>
+          <div class="month__facts">
+            <p>Used<strong>47 of 120 min</strong></p>
+            <p>Safe to arrive by<strong>10:43 am</strong></p>
+          </div>
+        </div>
+      </header>
+      <main>
+        <div class="notice">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 4 2.500 20h19zM12 10v4M12 17h.01" /></svg
+          ><b>Tuesday has no punch-out</b
+          ><a class="text-button" style="min-height: 32px" href="day-details.html">Add punch-out</a>
+        </div>
+        <section class="today">
+          <div class="today__head">
+            <h2>Today</h2>
+            <p class="soft">Shift 9:30 am – 6:30 pm</p>
+          </div>
+          <dl>
+            <div>
+              <dt>Punch in</dt>
+              <dd><span aria-label="Not yet">–</span></dd>
+            </div>
+            <div>
+              <dt>Punch out</dt>
+              <dd><span aria-label="Not yet">–</span></dd>
+            </div>
+            <div>
+              <dt>Late</dt>
+              <dd><span aria-label="Not yet">–</span></dd>
+            </div>
+          </dl>
+        </section>
+        <div class="actions">
+          <button class="button button--punch" type="button">Punch in</button
+          ><a class="button button--quiet button--wide" href="mark-leave.html">Mark leave</a>
+        </div>
+        <p class="row"><span class="soft">Half-day cuts in June</span><b>None</b></p>
+      </main>
+      <nav class="tabs" aria-label="Main">
+        <a href="home-before.html" aria-current="page"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></svg
+          >Home</a
+        ><a href="calendar.html"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="4" y="5" width="16" height="15" rx="2" />
+            <path d="M4 10h16M8 3v4M16 3v4" /></svg
+          >Calendar</a
+        ><a href="reports.html"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7" /></svg
+          >Reports</a
+        ><a href="settings.html"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+            <circle cx="16" cy="7" r="2.6" />
+            <circle cx="8" cy="17" r="2.6" /></svg
+          >Settings</a
+        >
+      </nav>
+    </div>
+  </body>
+</html>

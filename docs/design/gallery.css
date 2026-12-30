@@ -1,0 +1,82 @@
+.gallery {
+  display: grid;
+  max-width: 1360px;
+  gap: 56px;
+  margin: 0 auto;
+  padding: 40px 32px 80px;
+}
+.gallery > header {
+  display: grid;
+  max-width: 68ch;
+  gap: var(--s3);
+}
+.gallery nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s5);
+  font-weight: 700;
+}
+.gallery section {
+  display: grid;
+  gap: var(--s6);
+}
+.gallery h2 {
+  font-size: var(--text-2xl);
+}
+.gallery h3 {
+  font-size: var(--text-lg);
+}
+.phones {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 32px;
+}
+.desks {
+  display: grid;
+  gap: 40px;
+}
+figure {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+}
+figcaption {
+  font-weight: 700;
+}
+.shot {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+}
+.shot--phone {
+  aspect-ratio: 390 / 844;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 24px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--s4);
+}
+.swatches li {
+  display: grid;
+}
+.swatches i {
+  height: 72px;
+  border-radius: var(--radius-control);
+  margin-bottom: var(--s2);
+}
+.demo {
+  display: grid;
+  gap: var(--s3);
+}
+.states {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--s4);
+}
+.states > div {
+  padding: var(--s4);
+  border-radius: 16px;
+}

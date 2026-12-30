@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings | Office Tracker design</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../components.css" />
+    <link rel="stylesheet" href="../phone.css" />
+  </head>
+  <body>
+    <div class="phone">
+      <div class="statusbar" aria-hidden="true"><span>9:41</span><i></i></div>
+      <header class="topbar"><h1>Settings</h1></header>
+      <main style="gap: 20px">
+        <section class="settings">
+          <h2>Shift times</h2>
+          <ul class="list">
+            <li class="shift">
+              <b>Mon</b
+              ><input class="input" type="time" value="09:30" aria-label="Monday start" /><input
+                class="input"
+                type="time"
+                value="18:30"
+                aria-label="Monday end"
+              /><label class="check"
+                ><input type="checkbox" aria-label="Monday is a week off" />Off</label
+              >
+            </li>
+            <li class="shift">
+              <b>Tue</b
+              ><input class="input" type="time" value="09:30" aria-label="Tuesday start" /><input
+                class="input"
+                type="time"
+                value="18:30"
+                aria-label="Tuesday end"
+              /><label class="check"
+                ><input type="checkbox" aria-label="Tuesday is a week off" />Off</label
+              >
+            </li>
+            <li class="shift">
+              <b>Wed</b
+              ><input class="input" type="time" value="09:30" aria-label="Wednesday start" /><input
+                class="input"
+                type="time"
+                value="18:30"
+                aria-label="Wednesday end"
+              /><label class="check"
+                ><input type="checkbox" aria-label="Wednesday is a week off" />Off</label
+              >
+            </li>
+            <li class="shift">
+              <b>Thu</b
+              ><input class="input" type="time" value="09:30" aria-label="Thursday start" /><input
+                class="input"
+                type="time"
+                value="18:30"
+                aria-label="Thursday end"
+              /><label class="check"
+                ><input type="checkbox" aria-label="Thursday is a week off" />Off</label
+              >
+            </li>
+            <li class="shift">
+              <b>Fri</b
+              ><input class="input" type="time" value="09:30" aria-label="Friday start" /><input
+                class="input"
+                type="time"
+                value="18:30"
+                aria-label="Friday end"
+              /><label class="check"
+                ><input type="checkbox" aria-label="Friday is a week off" />Off</label
+              >
+            </li>
+            <li class="shift">
+              <b>Sat</b><span class="off-label">Week off</span
+              ><label class="check"
+                ><input type="checkbox" checked aria-label="Saturday is a week off" />Off</label
+              >
+            </li>
+            <li class="shift">
+              <b>Sun</b><span class="off-label">Week off</span
+              ><label class="check"
+                ><input type="checkbox" checked aria-label="Sunday is a week off" />Off</label
+              >
+            </li>
+          </ul>
+          <p class="hint">A change applies from today. Older reports stay the same.</p>
+          <button class="button button--wide" type="button">Save shift times</button>
+        </section>
+        <section class="settings">
+          <div class="row">
+            <div>
+              <h2>Monthly late limit</h2>
+              <p class="hint">Applies from June</p>
+            </div>
+            <div class="stepper">
+              <button class="button button--quiet" type="button" aria-label="5 minutes less">
+                −</button
+              ><input
+                class="input"
+                inputmode="numeric"
+                aria-label="Late minutes allowed each month"
+                value="120"
+              /><button class="button button--quiet" type="button" aria-label="5 minutes more">
+                +
+              </button>
+            </div>
+          </div>
+        </section>
+        <section class="settings">
+          <h2>Special dates</h2>
+          <ul class="list">
+            <li style="grid-template-columns: 1fr auto">
+              <b>Mon, 15 June</b><span class="tag is-holiday">Holiday</span>
+            </li>
+            <li style="grid-template-columns: 1fr auto">
+              <b>Fri, 26 June</b><span>9:30 am – 1:30 pm</span>
+            </li>
+          </ul>
+          <button class="button button--quiet button--wide" type="button">
+            Add a holiday or different timing
+          </button>
+        </section>
+        <section class="settings" style="gap: 0">
+          <h2>Account</h2>
+          <p class="soft">Nila Varma, nila.varma</p>
+          <a class="link-row" href="#"
+            >Change password<svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m10 6 6 6-6 6" /></svg></a
+          ><a class="link-row" href="#"
+            >Get a new recovery code<svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m10 6 6 6-6 6" /></svg></a
+          ><a class="link-row over" href="login.html"
+            >Log out<svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9" /></svg
+          ></a>
+        </section>
+      </main>
+      <nav class="tabs" aria-label="Main">
+        <a href="home-before.html"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></svg
+          >Home</a
+        ><a href="calendar.html"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="4" y="5" width="16" height="15" rx="2" />
+            <path d="M4 10h16M8 3v4M16 3v4" /></svg
+          >Calendar</a
+        ><a href="reports.html"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7" /></svg
+          >Reports</a
+        ><a href="settings.html" aria-current="page"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+            <circle cx="16" cy="7" r="2.6" />
+            <circle cx="8" cy="17" r="2.6" /></svg
+          >Settings</a
+        >
+      </nav>
+    </div>
+  </body>
+</html>

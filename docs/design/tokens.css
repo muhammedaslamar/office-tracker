@@ -1,0 +1,65 @@
+/* Design tokens. The app will use the same names in its Tailwind theme. */
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("fonts/sofia-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
+}
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  src: url("fonts/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
+}
+
+:root {
+  /* Neutral */
+  --ink: #17212b;
+  --ink-soft: #52606d;
+  --line: #d9e0e6;
+  --line-strong: #7c8a97;
+  --ground: #eef2f5;
+  --surface: #ffffff;
+
+  /* Month state: the only large areas of colour */
+  --state-good: #0f5c4c;
+  --state-low: #f5b82e;
+  --state-over: #a8201a;
+
+  /* Day status: background and text */
+  --ontime-bg: #dcf1e5;
+  --ontime-text: #14603f;
+  --late-bg: #ffe5a8;
+  --late-text: #694200;
+  --leave-bg: #d8e7fb;
+  --leave-text: #1b4b8f;
+  --off-bg: #e4e9ee;
+  --off-text: #465461;
+  --holiday-bg: #eadff8;
+  --holiday-text: #5a2f91;
+  --missing-bg: #ffffff;
+  --missing-text: #a8201a;
+  --cut-bg: #a8201a;
+  --cut-text: #ffffff;
+
+  /* Type */
+  --font: "Sofia Sans", system-ui, sans-serif;
+  --font-numbers: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 19px;
+  --text-xl: 25px;
+  --text-2xl: 33px;
+
+  /* Spacing: steps of 4 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+
+  /* Corners: bigger parts are rounder */
+  --radius-cell: 8px;
+  --radius-control: 12px;
+  --radius-sheet: 24px;
+}

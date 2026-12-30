@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign up | Office Tracker design</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../components.css" />
+    <link rel="stylesheet" href="../phone.css" />
+  </head>
+  <body>
+    <div class="phone">
+      <div class="statusbar" aria-hidden="true"><span>9:12</span><i></i></div>
+      <main class="auth">
+        <p class="brand">
+          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+            <rect width="30" height="30" rx="8" fill="#0f5c4c" />
+            <path fill="#fff" d="M6 9h3v12H6zM10.500 9h5v12h-5z" />
+            <path fill="#fff" fill-opacity=".4" d="M17 9h7v12h-7z" /></svg
+          >Office Tracker
+        </p>
+        <div>
+          <h1>Create your account</h1>
+          <p class="soft">
+            Already have one? <a href="login.html"><b>Log in</b></a>
+          </p>
+        </div>
+        <form>
+          <div class="field">
+            <label for="name">Name</label
+            ><input class="input" id="name" type="text" value="Nila Varma" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="username">Username</label
+            ><input
+              class="input"
+              id="username"
+              type="text"
+              value="nila.varma"
+              autocomplete="username"
+              aria-describedby="username-help"
+            />
+            <p class="hint" id="username-help">You will use this to log in.</p>
+          </div>
+          <div class="field">
+            <label for="password">Password</label
+            ><input
+              class="input"
+              id="password"
+              type="password"
+              value="samplepass1"
+              autocomplete="new-password"
+              aria-describedby="password-help"
+            />
+            <p class="hint" id="password-help">At least 10 characters.</p>
+          </div>
+          <div class="field field--error">
+            <label for="invite">Invite code</label
+            ><input
+              class="input"
+              id="invite"
+              type="text"
+              value="OLD-CODE"
+              autocomplete="off"
+              aria-describedby="invite-help"
+              aria-invalid="true"
+            />
+            <p class="error" id="invite-help">
+              This invite code does not work. Ask your admin for the current one.
+            </p>
+          </div>
+          <p class="small">
+            <b>Your admin can see your attendance.</b> That includes punch times, late minutes and
+            leave.
+          </p>
+          <button class="button button--wide" type="button">Create account</button>
+        </form>
+      </main>
+    </div>
+  </body>
+</html>

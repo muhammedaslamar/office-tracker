@@ -36,6 +36,16 @@ Open http://localhost:3000.
 
 The same checks run on GitHub for every push.
 
+## Design
+
+Open [docs/design/index.html](docs/design/index.html) in a browser to see every screen. All names
+and times in it are made up.
+
+| Command                | What it does                                                      |
+| ---------------------- | ----------------------------------------------------------------- |
+| `npm run design:build` | Builds the static screens                                         |
+| `npm run design:check` | Takes screenshots, checks layout and accessibility (needs Chrome) |
+
 ## Decisions
 
 Choices made along the way are listed in [docs/decisions.md](docs/decisions.md).

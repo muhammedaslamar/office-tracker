@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Users | Office Tracker design</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../components.css" />
+    <link rel="stylesheet" href="../desktop.css" />
+  </head>
+  <body>
+    <div class="desk">
+      <aside class="side">
+        <p class="brand">
+          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+            <rect width="30" height="30" rx="8" fill="#0f5c4c" />
+            <path fill="#fff" d="M6 9h3v12H6zM10.500 9h5v12h-5z" />
+            <path fill="#fff" fill-opacity=".4" d="M17 9h7v12h-7z" /></svg
+          >Office Tracker
+        </p>
+        <nav aria-label="Admin">
+          <a href="admin-today.html"
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7v5l3.5 2" /></svg
+            >Today</a
+          ><a href="admin-attendance.html"
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg
+            >Attendance</a
+          ><a href="admin-summary.html"
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 20v-7M12 20V5M19 20v-11" /></svg
+            >Monthly summary</a
+          ><a href="admin-users.html" aria-current="page"
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="9" cy="8" r="3.5" />
+              <path
+                d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3 2.700 3 5.500"
+              /></svg
+            >Users</a
+          >
+        </nav>
+        <footer>
+          <p class="small soft">Logged in as<br /><b>Sample Admin</b></p>
+          <button type="button">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9" /></svg
+            >Log out
+          </button>
+        </footer>
+      </aside>
+      <main>
+        <header class="head">
+          <h1>Users</h1>
+          <div class="field field--search">
+            <label for="search">Find a person</label
+            ><input class="input" id="search" type="search" placeholder="Name or username" />
+          </div>
+        </header>
+        <section class="invite">
+          <div>
+            <h2>Invite code</h2>
+            <p class="soft">People need this code to create an account.</p>
+          </div>
+          <code>SAMPLE-CODE</code>
+          <div class="filters">
+            <button class="button button--quiet" type="button">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="8" y="8" width="12" height="12" rx="2" />
+                <path d="M16 4H5a1 1 0 0 0-1 1v11" /></svg
+              >Copy code</button
+            ><button class="button button--quiet" type="button">Change code</button>
+          </div>
+        </section>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Username</th>
+              <th scope="col">Joined</th>
+              <th scope="col">Last punch</th>
+              <th scope="col">Account</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="admin-user.html">Nila Varma</a></td>
+              <td>nila.varma</td>
+              <td>3 May 2026</td>
+              <td>Wed, 17 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Owen Hart</a></td>
+              <td>owen.hart</td>
+              <td>4 May 2026</td>
+              <td>Wed, 17 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Tara Quill</a></td>
+              <td>tara.quill</td>
+              <td>5 May 2026</td>
+              <td>Wed, 17 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Milo Brandt</a></td>
+              <td>milo.brandt</td>
+              <td>6 May 2026</td>
+              <td>Wed, 17 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Asha Penrose</a></td>
+              <td>asha.penrose</td>
+              <td>7 May 2026</td>
+              <td>Fri, 12 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Joss Linden</a></td>
+              <td>joss.linden</td>
+              <td>8 May 2026</td>
+              <td>Tue, 16 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Ravi Solano</a></td>
+              <td>ravi.solano</td>
+              <td>9 May 2026</td>
+              <td>Tue, 16 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Elin Marsh</a></td>
+              <td>elin.marsh</td>
+              <td>10 May 2026</td>
+              <td>Wed, 17 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Theo Vance</a></td>
+              <td>theo.vance</td>
+              <td>11 May 2026</td>
+              <td>Wed, 17 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Priya Lowell</a></td>
+              <td>priya.lowell</td>
+              <td>12 May 2026</td>
+              <td>Wed, 17 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Callum Reyes</a></td>
+              <td>callum.reyes</td>
+              <td>13 May 2026</td>
+              <td>Tue, 16 June</td>
+              <td><span class="tag is-ontime">Active</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Disable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="admin-user.html">Ines Falk</a></td>
+              <td>ines.falk</td>
+              <td>14 May 2026</td>
+              <td>Tue, 16 June</td>
+              <td><span class="tag is-off">Disabled</span></td>
+              <td>
+                <button class="text-button" type="button">Reset password</button
+                ><button class="text-button" type="button">Enable</button
+                ><button class="text-button over" type="button">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </main>
+    </div>
+  </body>
+</html>
