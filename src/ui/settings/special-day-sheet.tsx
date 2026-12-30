@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { addSpecialDay } from "@/app/actions/attendance";
 import * as rules from "@/application/schedule";
+import { NAME_LENGTH, nameProblem } from "@/application/visible-text";
 import { type IsoDate, isIsoDate, monthOf } from "@/domain/calendar-date";
 import { firstDateOf } from "@/domain/day";
 import { formatDate, plural, toTimeInput } from "@/domain/format";
@@ -44,13 +45,13 @@ export function SpecialDaySheet({ onClose }: { onClose: () => void }) {
 
   const read = readShift(times);
   const dateProblem = isWhole(date) ? problemOf(date) : "Choose a date.";
-  const nameProblem = name.trim() ? undefined : "Enter the name of the holiday.";
+  const wrongName = nameProblem(name, "Enter the name of the holiday.");
 
   function problemOf(day: IsoDate) {
     return rules.addSpecialDay(me, now, day, { kind: "week-off" }).problem;
   }
   function specialDay(): SpecialDay | null {
-    if (kind === "holiday") return nameProblem ? null : { kind, name: name.trim() };
+    if (kind === "holiday") return wrongName ? null : { kind, name: name.trim() };
     if (kind === "week-off") return { kind };
     return read.shift ? { kind, ...read.shift } : null;
   }
@@ -104,10 +105,10 @@ export function SpecialDaySheet({ onClose }: { onClose: () => void }) {
             <Field
               id="special-name"
               label="Holiday name"
-              maxLength={60}
+              maxLength={NAME_LENGTH}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              error={isTried ? nameProblem : undefined}
+              error={isTried ? wrongName : undefined}
             />
           )}
           {kind === "timing" && <TimePair idPrefix="special" times={times} onChange={setTimes} />}

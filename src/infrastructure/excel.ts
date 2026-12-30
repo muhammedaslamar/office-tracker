@@ -1,6 +1,7 @@
 import writeExcel, { type Cell as ExcelCell } from "write-excel-file/node";
 import type { Cell, Workbook } from "@/application/workbook";
 import { MINUTES_IN_DAY } from "@/domain/local-time";
+import { clockTime } from "@/domain/punch-times";
 
 function toExcel(cell: Cell): ExcelCell {
   if (cell === null) return null;
@@ -8,8 +9,8 @@ function toExcel(cell: Cell): ExcelCell {
   if (typeof cell === "number") return { type: Number, value: cell };
   if ("date" in cell)
     return { type: Date, value: new Date(`${cell.date}T00:00:00Z`), format: "dd mmm yyyy" };
-  /* Excel counts a time as a part of a day. */
-  const value = (cell.time % MINUTES_IN_DAY) / MINUTES_IN_DAY;
+  /* Excel counts a time as a part of a day, and cannot show one before midnight of the day before. */
+  const value = clockTime(cell.time) / MINUTES_IN_DAY;
   return { type: Number, value, format: "h:mm AM/PM" };
 }
 

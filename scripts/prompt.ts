@@ -16,5 +16,6 @@ export async function ask(question: string, { isHidden = false } = {}): Promise<
   const text = await answer;
   lines.close();
   if (isHidden) process.stdout.write("\n");
-  return text.trim();
+  /* A password is kept exactly as typed. */
+  return isHidden ? text : text.trim();
 }

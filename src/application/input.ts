@@ -1,11 +1,11 @@
-import { RECORD_STATUSES } from "./admin-people";
 import { z } from "zod";
 import { daysApart, isIsoDate, isIsoMonth } from "@/domain/calendar-date";
 import { isTimeZone, MINUTES_IN_DAY } from "@/domain/local-time";
 import { MAX_LIMIT } from "@/domain/schedule";
+import { RECORD_STATUSES } from "./admin-people";
+import { hasOnlyVisibleText, nameProblem } from "./visible-text";
 
 /** Shapes of everything the browser can send. The server checks each of them again. */
-export const NAME_LENGTH = 60;
 export const PASSWORD_LENGTH = { min: 8, max: 128 };
 
 export const dateInput = z.string().refine(isIsoDate, "Choose a date.");
@@ -21,6 +21,12 @@ export const dayInput = z.strictObject({
   in: clockInput.optional(),
   out: clockInput.optional(),
   leave: leaveInput.optional(),
+  /* Saved times can be on the day before or after, so they are not clock times. */
+  was: z.object({
+    in: z.number().int().optional(),
+    out: z.number().int().optional(),
+    leave: leaveInput.optional(),
+  }),
 });
 
 const shiftInput = z
@@ -40,15 +46,14 @@ export const weekInput = z.strictObject({
 
 export const limitInput = z.number().int().min(1).max(MAX_LIMIT);
 
-/* Names go into pages, tables and file names, so hidden control characters are not allowed. */
-const NO_CONTROL_CHARACTERS = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u;
 const text = (missing: string) =>
   z
     .string()
     .trim()
-    .min(1, missing)
-    .max(NAME_LENGTH, `Use at most ${NAME_LENGTH} characters.`)
-    .regex(NO_CONTROL_CHARACTERS, "Use only letters, numbers and signs.");
+    .superRefine((value, context) => {
+      const message = nameProblem(value, missing);
+      if (message) context.addIssue({ code: "custom", message });
+    });
 
 export const specialDayInput = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("holiday"), name: text("Enter the name of the holiday.") }),
@@ -88,7 +93,7 @@ const typedUsername = z
   .toLowerCase()
   .min(1, "Enter your username.")
   .max(100, "Check your username.")
-  .regex(NO_CONTROL_CHARACTERS, "Check your username.");
+  .refine(hasOnlyVisibleText, "Check your username.");
 
 export const logInInput = z.object({
   username: typedUsername,

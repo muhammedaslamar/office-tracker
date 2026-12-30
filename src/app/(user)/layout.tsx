@@ -14,9 +14,10 @@ export default async function UserLayout({ children }: LayoutProps<"/">) {
   const { members, clock } = await services();
   const member = await members.find(user.id);
   if (!member) redirect("/login");
+  const serverTime = clock.now().getTime();
   return (
-    <AttendanceProvider member={member} serverTime={clock.now().getTime()}>
-      <KeepFresh isRenewalDue={user.isRenewalDue} />
+    <AttendanceProvider member={member} serverTime={serverTime}>
+      <KeepFresh loadedAt={serverTime} isRenewalDue={user.isRenewalDue} />
       <DayEditorProvider>
         <Shell area="user" name={member.name} isAdmin={user.role === "admin"}>
           {children}

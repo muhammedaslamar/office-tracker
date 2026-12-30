@@ -29,10 +29,11 @@ export interface Report {
 
 const LEAVE_SIZE = { full: 1, first: 0.5, second: 0.5 };
 
-export function countLeave(days: Day[]): number {
+/** Leave days up to today. Planned leave counts when its day comes, as in the list of days. */
+export function countLeave(days: Day[], today: IsoDate): number {
   /* A day that became a holiday or a week-off later needs no leave. */
   const size = ({ leave, shift }: Day) => (leave && shift ? LEAVE_SIZE[leave] : 0);
-  return days.reduce((sum, day) => sum + size(day), 0);
+  return days.reduce((sum, day) => sum + (day.date <= today ? size(day) : 0), 0);
 }
 
 const countLate = (days: Day[]) => days.filter((day) => day.late > 0).length;
@@ -53,7 +54,7 @@ export function summarizeMonth(person: Person, month: IsoMonth, now: Now): Month
     left,
     isLow: left <= limit / 4,
     lateDays: countLate(days),
-    leaveDays: countLeave(days),
+    leaveDays: countLeave(days, now.today),
     missingDays: read.filter((day) => day.status === "missing").length,
   };
 }
@@ -70,6 +71,6 @@ export function reportFor(person: Person, from: IsoDate, to: IsoDate, now: Now):
     cuts: months.flatMap((month) => month.cuts).filter(isInside),
     used: days.reduce((sum, day) => sum + (day.status === "cut" ? 0 : day.late), 0),
     lateDays: countLate(days),
-    leaveDays: countLeave(days),
+    leaveDays: countLeave(days, now.today),
   };
 }

@@ -13,7 +13,13 @@ export interface DayInput {
   in?: Minutes;
   out?: Minutes;
   leave?: Leave;
+  /** The saved day that the form started from. */
+  was?: SavedDay;
 }
+export type SavedDay = Pick<Entry, "in" | "out" | "leave">;
+
+const isSameDay = (a: SavedDay = {}, b: SavedDay = {}) =>
+  a.in === b.in && a.out === b.out && a.leave === b.leave;
 
 export interface DayProblems {
   in?: string;
@@ -80,6 +86,9 @@ export function readDayInput(
 }
 
 export function saveDay(person: Person, now: Now, input: DayInput): Outcome {
+  /* Saving replaces the whole day, so a punch from another phone would be lost. */
+  if (input.was && !isSameDay(input.was, person.entries[input.date]))
+    return { problem: `${formatDate(input.date)} was changed on another device. Check it again.` };
   if (input.leave && !shiftOn(person.schedule, input.date))
     return { problem: `${formatDate(input.date)} is a day off. You do not need leave.` };
   const { entry, problems } = readDayInput(person, now, input);

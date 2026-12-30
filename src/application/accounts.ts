@@ -16,6 +16,8 @@ import type { AccountStore, Attempts, Clock, CurrentUser, Secrets, Sessions } fr
 export type FormResult<T = object> = ({ errors?: undefined } & T) | { errors: FieldErrors };
 
 export const RECOVERY_CODE_GROUPS = 4;
+/** Counts the login tries for one username. */
+export const logInKey = (username: string) => `log-in:user:${username}`;
 export const INVITE_CODE_GROUPS = 2;
 
 const TOO_MANY = "Too many tries. Wait 15 minutes, then try again.";
@@ -78,7 +80,7 @@ export function createAccounts({ store, sessions, secrets, attempts, clock }: Ne
 
       const result = await sessions.logIn(username, password);
       if (result === "wrong") return { errors: { form: WRONG_LOGIN } };
-      await attempts.clear(`log-in:user:${username}`);
+      await attempts.clear(logInKey(username));
       if (result === "disabled")
         return { errors: { form: "This account is disabled. Ask your admin." } };
       return {};
@@ -100,7 +102,7 @@ export function createAccounts({ store, sessions, secrets, attempts, clock }: Ne
       });
       if (!isDone) return { errors: { form: "Username or recovery code is not correct" } };
       await attempts.clear(`recover:user:${username}`);
-      await attempts.clear(`log-in:user:${username}`);
+      await attempts.clear(logInKey(username));
       return { recoveryCode };
     },
 

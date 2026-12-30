@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import { RECOVERY_CODE_GROUPS } from "@/application/accounts";
+import { logInKey, RECOVERY_CODE_GROUPS } from "@/application/accounts";
 import { passwordInput } from "@/application/input";
 import { createAccountStore } from "@/infrastructure/database/account-store";
+import { createAttempts } from "@/infrastructure/database/attempts";
 import { user } from "@/infrastructure/database/schema";
 import { secrets } from "@/infrastructure/login/secrets";
 import { ask } from "./prompt";
@@ -23,6 +24,7 @@ void run(async (db) => {
   const store = createAccountStore(db);
   await store.setPassword(admin.id, await secrets.hashPassword(password));
   await store.setRecoveryHash(admin.id, secrets.hashCode(recoveryCode));
+  await createAttempts(db, { now: () => new Date() }).clear(logInKey(username));
   console.log("\nThe password is changed, and every phone is logged out.");
   console.log(`New recovery code, shown only once: ${recoveryCode}`);
 });

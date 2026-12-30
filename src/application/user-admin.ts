@@ -1,5 +1,5 @@
-import { INVITE_CODE_GROUPS } from "./accounts";
-import type { AccountStore, CurrentUser, Secrets } from "./ports";
+import { INVITE_CODE_GROUPS, logInKey } from "./accounts";
+import type { AccountStore, Attempts, CurrentUser, Secrets } from "./ports";
 
 type Admin = Pick<CurrentUser, "id" | "role">;
 export type AdminResult<T = object> = ({ problem?: undefined } & T) | { problem: string };
@@ -8,7 +8,15 @@ export type AdminResult<T = object> = ({ problem?: undefined } & T) | { problem:
  * What an admin can do with the accounts of other people. Every step and its line in the log are saved
  * together. Only normal users can be changed here, never an admin.
  */
-export function createUserAdmin({ store, secrets }: { store: AccountStore; secrets: Secrets }) {
+export function createUserAdmin({
+  store,
+  secrets,
+  attempts,
+}: {
+  store: AccountStore;
+  secrets: Secrets;
+  attempts: Attempts;
+}) {
   function checkAdmin(admin: Admin) {
     if (admin.role !== "admin") throw new Error("Only an admin can do this.");
   }
@@ -35,10 +43,15 @@ export function createUserAdmin({ store, secrets }: { store: AccountStore; secre
     async resetPassword(admin: Admin, id: string): Promise<AdminResult<{ password: string }>> {
       const password = secrets.makeCode(3);
       const hash = await secrets.hashPassword(password);
-      const result = await changeUser(admin, id, "reset password", (saved) =>
-        saved.setTemporaryPassword(id, hash),
-      );
-      return result.problem === undefined ? { password } : result;
+      let name = "";
+      const result = await changeUser(admin, id, "reset password", (saved, username) => {
+        name = username;
+        return saved.setTemporaryPassword(id, hash);
+      });
+      if (result.problem !== undefined) return result;
+      /* Whoever forgot a password has often used up the tries. */
+      await attempts.clear(logInKey(name));
+      return { password };
     },
 
     setActive: (admin: Admin, id: string, isActive: boolean) =>

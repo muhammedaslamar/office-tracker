@@ -54,8 +54,9 @@ const sessionsOf = (userId: string) =>
 
 beforeAll(async () => {
   test = await createTestDatabase();
-  const needs = { store: test.accounts, sessions, secrets, clock: test.clock };
-  accounts = createAccounts({ ...needs, attempts: createAttempts(test.db, test.clock) });
+  const attempts = createAttempts(test.db, test.clock);
+  const needs = { store: test.accounts, sessions, secrets, attempts, clock: test.clock };
+  accounts = createAccounts(needs);
   admin = createUserAdmin(needs);
   await test.accounts.setInviteCode("TEST-CODE");
 });
@@ -220,6 +221,17 @@ describe("admin actions", () => {
     expect(after.mustChangePassword).toBe(false);
     const again = await accounts.replaceTemporaryPassword(asCurrent(after), "third-password");
     expect(again.errors).toBeTruthy();
+  });
+
+  it("let a person in again who used up the tries", async () => {
+    const { id } = await join("locked.out");
+    const tryIt = (password: string) =>
+      accounts.logIn({ username: "locked.out", password }, "9.9.9.9");
+    for (let count = 0; count < 5; count += 1) await tryIt("wrong-password");
+    expect((await tryIt("a-made-up-password")).errors?.form).toMatch("Too many");
+    const result = await admin.resetPassword(boss, id);
+    if (result.problem !== undefined) throw new Error(result.problem);
+    expect((await tryIt(result.password)).errors).toBeUndefined();
   });
 
   it("disable and enable an account", async () => {

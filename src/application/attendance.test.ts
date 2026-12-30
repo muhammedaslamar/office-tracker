@@ -45,6 +45,14 @@ describe("saving a day", () => {
     expect(entryOf(saveDay(person(), now(TODAY), { date: YESTERDAY }))).toEqual({ edited: TODAY });
   });
 
+  it("refuses a day that another phone changed meanwhile", () => {
+    const me = withToday({ in: at("9:30"), out: at("18:30") });
+    const save = (was: Entry) =>
+      saveDay(me, now(TODAY, "19:00"), { date: TODAY, in: at("9:35"), out: at("18:30"), was });
+    expect(save({ in: at("9:30") }).problem).toMatch("changed on another device");
+    expect(save({ in: at("9:30"), out: at("18:30") }).problem).toBeUndefined();
+  });
+
   it("does not mark today", () => {
     const outcome = saveDay(person(), now(TODAY, "12:00"), { date: TODAY, in: at("9:20") });
     expect(entryOf(outcome)).toEqual({ in: at("9:20") });

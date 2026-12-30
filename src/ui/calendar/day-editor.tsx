@@ -15,7 +15,7 @@ import { CutReason } from "../parts/notice";
 import { ShiftLine } from "../parts/shift-line";
 import { DayStatusMark } from "../parts/status";
 import { useIsWide } from "../parts/use-is-wide";
-import { type DayDraft, previewDay, toDayInput } from "./day-draft";
+import { type DayDraft, previewDay, savedDay, toDayInput } from "./day-draft";
 import { leaveEffect } from "./leave-effect";
 
 const LEAVE_OPTIONS: readonly Option<Leave | "none">[] = [
@@ -74,7 +74,8 @@ export function DayEditor({
       </>
     );
 
-  function save(input: rules.DayInput, message: string, short: string) {
+  function save(day: rules.DayInput, message: string, short: string) {
+    const input = { ...day, was: savedDay(me, date) };
     const isSaved = change({
       decide: (person, moment) => rules.saveDay(person, moment, input),
       send: () => saveDay(input),

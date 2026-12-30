@@ -197,6 +197,44 @@ test("reports: totals, sorting, custom dates and Excel", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Download Excel" })).toBeEnabled();
 });
 
+test("a punch-out from another device is not lost", async ({ page, context }) => {
+  await join(page);
+  await page.getByRole("button", { name: "Punch in", exact: true }).last().click();
+  await expect(toast(page, /^Punched in at/)).toBeVisible();
+  await page.locator("[data-time=in]").click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Punch in").fill("09:31");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(toast(page, /saved/i)).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto("/");
+  await other.getByRole("button", { name: "Punch out", exact: true }).last().click();
+  await expect(toast(other, /^Punched out at/)).toBeVisible();
+
+  await page.locator("[data-time=in]").click();
+  await sheet.getByLabel("Punch in").fill("09:32");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(toast(page, /was changed on another device/)).toBeVisible();
+  await page.reload();
+  await expect(page.locator("[data-time=in]")).toContainText("9:31 am");
+  await expect(page.locator("[data-time=out]")).toContainText(/9:4\d am/);
+});
+
+test("after a logout in another tab, a tap goes to the login page", async ({
+  page,
+  context,
+  errors,
+}) => {
+  await join(page);
+  await context.clearCookies();
+  await page.getByRole("button", { name: "Punch in", exact: true }).last().click();
+  await expect(page).toHaveURL("/login");
+  /* Next.js was still loading other pages in the background, and they are closed now. */
+  errors.length = 0;
+});
+
 test("a lost connection saves nothing and says so", async ({ page, context, errors }) => {
   await join(page);
   await context.setOffline(true);
