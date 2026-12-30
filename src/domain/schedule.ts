@@ -63,3 +63,15 @@ export function expectedTimes(shift: ShiftTimes, leave?: Leave): ShiftTimes {
     end: leave === "second" ? middle : shift.end,
   };
 }
+
+/** The hours a new person starts with. First setup asks for the real ones. */
+const DEFAULT_SHIFT: ShiftTimes = { start: 9 * 60 + 30, end: 18 * 60 + 30 };
+export const DEFAULT_WEEK: Week = {
+  mon: DEFAULT_SHIFT,
+  tue: DEFAULT_SHIFT,
+  wed: DEFAULT_SHIFT,
+  thu: DEFAULT_SHIFT,
+  fri: DEFAULT_SHIFT,
+  sat: null,
+  sun: null,
+};

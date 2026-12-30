@@ -1,0 +1,109 @@
+import { z } from "zod";
+import { isIsoDate } from "@/domain/calendar-date";
+import { isTimeZone, MINUTES_IN_DAY } from "@/domain/local-time";
+
+/** Shapes of everything the browser can send. The server checks each of them again. */
+export const NAME_LENGTH = 60;
+export const PASSWORD_LENGTH = { min: 8, max: 128 };
+export const MAX_LIMIT = 600;
+
+export const dateInput = z.string().refine(isIsoDate, "Choose a date.");
+const clockInput = z
+  .number()
+  .int()
+  .min(0)
+  .max(MINUTES_IN_DAY - 1);
+export const leaveInput = z.enum(["full", "first", "second"]);
+
+export const dayInput = z.strictObject({
+  date: dateInput,
+  in: clockInput.optional(),
+  out: clockInput.optional(),
+  leave: leaveInput.optional(),
+});
+
+const shiftInput = z
+  .strictObject({ start: clockInput, end: z.number().int() })
+  .refine(({ start, end }) => end > start && end < start + MINUTES_IN_DAY, "Check the times.");
+
+const dayShift = shiftInput.nullable();
+export const weekInput = z.strictObject({
+  mon: dayShift,
+  tue: dayShift,
+  wed: dayShift,
+  thu: dayShift,
+  fri: dayShift,
+  sat: dayShift,
+  sun: dayShift,
+});
+
+export const limitInput = z.number().int().min(1).max(MAX_LIMIT);
+
+/* Names go into pages, tables and file names, so hidden control characters are not allowed. */
+const text = (missing: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, missing)
+    .max(NAME_LENGTH, `Use at most ${NAME_LENGTH} characters.`)
+    .regex(/^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u, "Use only letters, numbers and signs.");
+
+export const specialDayInput = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("holiday"), name: text("Enter the name of the holiday.") }),
+  z.strictObject({ kind: z.literal("week-off") }),
+  z
+    .strictObject({ kind: z.literal("timing"), start: clockInput, end: z.number().int() })
+    .refine(({ start, end }) => end > start && end < start + MINUTES_IN_DAY, "Check the times."),
+]);
+
+export const nameInput = text("Enter your name.");
+export const usernameInput = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1, "Enter a username.")
+  .min(3, "Use at least 3 characters.")
+  .max(30, "Use at most 30 characters.")
+  .regex(/^[a-z0-9._-]+$/, "Use only letters, numbers, dots and dashes.");
+export const passwordInput = z
+  .string()
+  .min(1, "Enter a new password.")
+  .min(PASSWORD_LENGTH.min, `Use at least ${PASSWORD_LENGTH.min} characters.`)
+  .max(PASSWORD_LENGTH.max, `Use at most ${PASSWORD_LENGTH.max} characters.`);
+export const timeZoneInput = z.string().max(60).refine(isTimeZone);
+
+export const signUpInput = z.object({
+  name: nameInput,
+  username: usernameInput,
+  password: passwordInput,
+  inviteCode: z.string().trim().min(1, "Enter the invite code from your admin.").max(40),
+  timeZone: timeZoneInput,
+});
+export const logInInput = z.object({
+  username: z.string().trim().toLowerCase().min(1, "Enter your username.").max(100),
+  password: z.string().min(1, "Enter your password.").max(200),
+});
+export const recoverInput = z.object({
+  username: z.string().trim().toLowerCase().min(1, "Enter your username.").max(100),
+  recoveryCode: z.string().trim().min(1, "Enter your recovery code.").max(60),
+  password: passwordInput,
+});
+export const renameInput = z.object({ name: nameInput, username: usernameInput });
+export const changePasswordInput = z
+  .object({
+    current: z.string().min(1, "Enter your current password.").max(200),
+    password: passwordInput,
+  })
+  .refine(({ current, password }) => current !== password, {
+    path: ["password"],
+    message: "Choose a password that is different from the current one.",
+  });
+
+export type FieldErrors = Record<string, string>;
+
+/** The first message for each field. */
+export function fieldErrors(error: z.ZodError): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const { path, message } of error.issues) errors[String(path[0] ?? "form")] ??= message;
+  return errors;
+}
