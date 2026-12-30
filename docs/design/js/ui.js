@@ -133,7 +133,7 @@
   const cutReason = (cut, { firstName } = {}) =>
     notice(
       `Half-day salary cut: ${rules.date(cut.iso)}`,
-      `${firstName ? escape(firstName) : "You"} reached ${cut.reached} late minutes. The limit is ${cut.limit}. The most late day, ${cut.minutes} min, became a half-day cut.${cut.after > cut.limit ? " That was still over the limit, so another day was cut too." : ""} ${cut.used} min now count in ${rules.monthName(rules.monthOf(cut.iso), false)}.`,
+      `${firstName ? escape(firstName) : "You"} reached ${cut.reached} late minutes. The limit is ${cut.limit}. The biggest late day, ${cut.minutes} min, became a half-day cut.${cut.after > cut.limit ? " That was still over the limit, so another day was cut too." : ""} ${cut.used} min now count in ${rules.monthName(rules.monthOf(cut.iso), false)}.`,
     );
 
   const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;

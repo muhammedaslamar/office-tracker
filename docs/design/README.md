@@ -71,6 +71,9 @@ Known limits:
 | 700 to 1023 px   | Narrow side bar with icons | Full table          |
 | 1024 px or wider | Side menu                  | Full, compact table |
 
+"This week" on Home is a strip of days below 1024 px. From 1024 px it is a table with the punch times, the
+same table as in Reports.
+
 ## Files
 
 | Path                                               | What it holds                                                   |

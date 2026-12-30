@@ -39,9 +39,7 @@ body:has(.toast) .user-page {
 }
 
 /* Home */
-.home,
-.home__main,
-.home__side {
+.home {
   display: grid;
   align-content: start;
   gap: var(--space-3);
@@ -139,15 +137,8 @@ body:has(.toast) .user-page {
   color: var(--problem);
 }
 @media (max-width: 1023px) {
-  .home__main,
-  .home__side {
-    display: contents;
-  }
-  .today {
-    order: -2;
-  }
-  .home__side > .card:first-child {
-    order: -1;
+  .week__table {
+    display: none;
   }
   .user-page--home .page-head .button {
     display: none;
@@ -501,7 +492,15 @@ body:has(.toast) .user-page {
 }
 .report-table .is-quiet td {
   background: none;
+}
+:is(.report-table, .week__table) .is-quiet td {
   color: var(--text-3);
+}
+.today-mark {
+  margin-left: var(--space-2);
+  color: var(--brand);
+  font-size: var(--text-12);
+  font-weight: var(--medium);
 }
 .report-table .is-week th {
   height: 34px;
@@ -818,9 +817,18 @@ legend.field__label {
     gap: var(--space-5);
     grid-template-columns: minmax(0, 1fr) var(--aside);
   }
-  .home__main,
-  .home__side {
-    gap: var(--space-5);
+  .home {
+    align-items: stretch;
+  }
+  .today {
+    align-content: space-between;
+  }
+  .home__cuts,
+  .week {
+    grid-column: 1 / -1;
+  }
+  .week {
+    order: 1;
   }
   .home__leave {
     display: none;
@@ -845,10 +853,16 @@ legend.field__label {
     padding: var(--space-4) var(--space-6) 0;
   }
   .week__days {
-    padding: var(--space-3);
+    display: none;
   }
-  .week .day {
-    min-height: 88px;
+  .week__table {
+    margin-top: var(--space-3);
+  }
+  .week__table th {
+    border-top: 1px solid var(--line);
+  }
+  .week__table :is(th, td):first-child {
+    padding-left: var(--space-6);
   }
   .week__alert {
     padding: var(--space-1) var(--space-4) var(--space-1) var(--space-6);
@@ -870,7 +884,7 @@ legend.field__label {
   .report-totals {
     order: -2;
   }
-  .report-table td {
+  :is(.report-table, .week__table) td {
     height: 40px;
   }
   .settings {

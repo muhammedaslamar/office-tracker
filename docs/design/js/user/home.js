@@ -104,7 +104,14 @@
     const { today } = OT.user.clock;
     const monday = rules.addDays(today, -rules.WEEK.indexOf(rules.weekday(today)));
     const days = rules.daysBetween(monday, rules.addDays(monday, 6)).map((iso) => tools.dayOf(iso));
-    return `<section class="card week" aria-labelledby="week-title"><h2 id="week-title">This week</h2><div class="week__days">${days.map((day) => OT.dayEditor.cell(day, { action: "home-open-day", withName: true })).join("")}</div>${missingRow(summary)}</section>`;
+    const strip = days
+      .map((day) => OT.dayEditor.cell(day, { action: "home-open-day", withName: true }))
+      .join("");
+    const rows = days
+      .map((day) => OT.dayTable.row(day, "home-open-day", { isToday: day.iso === today }))
+      .join("");
+    /* Phones and tablets show the strip. Computers have room for a table with the times. */
+    return `<section class="card week" aria-labelledby="week-title"><h2 id="week-title">This week</h2><div class="week__days">${strip}</div><div class="week__table"><table class="table"><caption class="sr-only">Punch times this week</caption>${ui.tableHead(OT.dayTable.columns())}<tbody>${rows}</tbody></table></div>${missingRow(summary)}</section>`;
   }
   function missingRow(summary) {
     const missing = summary.days.filter((day) => day.status === "missing");
@@ -120,7 +127,7 @@
 
   const cutsBlock = (summary) =>
     summary.cuts.length
-      ? `<section class="stack" aria-label="Half-day cuts this month">${summary.cuts.map((cut) => ui.cutReason(cut)).join("")}</section>`
+      ? `<section class="stack home__cuts" aria-label="Half-day cuts this month">${summary.cuts.map((cut) => ui.cutReason(cut)).join("")}</section>`
       : "";
 
   /* Phones: a quiet row at the end. Computers: a button beside the date. */
@@ -136,7 +143,7 @@
     const { clock } = OT.user;
     const summary = tools.month(rules.monthOf(clock.today));
     const today = summary.days.find((day) => day.iso === clock.today);
-    return `<div class="user-page user-page--home"><header class="page-head"><h1>${rules.date(clock.today, { long: true })}</h1>${leaveButton}</header><div class="home"><div class="home__main">${todayCard(today)}${weekCard(summary)}</div><div class="home__side">${lateCard(summary)}${cutsBlock(summary)}${leaveRow()}</div></div></div>`;
+    return `<div class="user-page user-page--home"><header class="page-head"><h1>${rules.date(clock.today, { long: true })}</h1>${leaveButton}</header><div class="home">${todayCard(today)}${lateCard(summary)}${weekCard(summary)}${cutsBlock(summary)}${leaveRow()}</div></div>`;
   }
   OT.views["app-home"] = { area: "user", nav: "app-home", render };
 

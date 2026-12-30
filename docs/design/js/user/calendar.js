@@ -206,6 +206,38 @@
   }
   OT.dayEditor = { open, cell };
 
+  /* The table of days on Home and in Reports. */
+  const columns = ({ dayLabel = "Day", sortable = [] } = {}) =>
+    [
+      { key: "date", label: dayLabel },
+      { key: "in", label: "Punch in", number: true },
+      { key: "out", label: "Punch out", number: true },
+      { key: "late", label: "Late", number: true },
+      { key: "status", label: "Status" },
+    ].map((column) => ({ ...column, sort: sortable.includes(column.key) }));
+
+  function tableTime(day, minutes) {
+    const needsPunch = !["leave", "holiday", "off", "upcoming"].includes(day.status);
+    if (minutes != null)
+      return rules.time(minutes) + (minutes >= 1440 ? ' <span class="muted">next day</span>' : "");
+    if (day.in == null && !needsPunch) return "";
+    return `<span class="muted">${day.iso === OT.user.clock.today ? "Not yet" : "None"}</span>`;
+  }
+  /** One day. The whole row opens the day, and the button does the same for the keyboard. */
+  function row(day, action, { isToday = false } = {}) {
+    const isQuiet = ["off", "upcoming"].includes(day.status);
+    const status =
+      day.status === "upcoming"
+        ? '<span class="sr-only">To come</span>'
+        : ui.status(day.status === "late" ? { ...day, label: "Late" } : day);
+    const edited = day.edited
+      ? `<span class="report-edited">Edited ${rules.shortDate(day.edited)}</span>`
+      : "";
+    const name = `<button type="button" class="report-date"${isToday ? ' aria-current="date"' : ""}${ui.attributes(action, { iso: day.iso, from: "button" })}>${rules.date(day.iso)}</button>${isToday ? '<span class="today-mark">Today</span>' : ""}`;
+    return `<tr${isQuiet ? ' class="is-quiet"' : ""}${ui.attributes(action, { iso: day.iso })}><td>${name}</td><td class="is-number">${tableTime(day, day.in)}</td><td class="is-number">${tableTime(day, day.out)}</td><td class="is-number">${day.late ? `${day.late} min` : ""}</td><td>${status}${edited}</td></tr>`;
+  }
+  OT.dayTable = { columns, row };
+
   /* Calendar page */
   const view = { month: null, selected: null };
   const currentMonth = () => rules.monthOf(OT.user.clock.today);

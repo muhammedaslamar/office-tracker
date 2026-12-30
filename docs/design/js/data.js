@@ -86,7 +86,7 @@
 
   /* Three moments for the user app, chosen in the preview bar. */
   const SAMPLE_DAYS = {
-    before: { label: "Before punch-in", today: TODAY, now: 581 },
+    before: { label: "Not in yet", today: TODAY, now: 581 },
     after: { label: "Punched in", today: TODAY, now: 581 },
     over: { label: "Limit crossed", today: "2026-06-24", now: 595 },
   };

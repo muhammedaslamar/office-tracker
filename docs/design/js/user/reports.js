@@ -172,33 +172,18 @@
       .sort((a, b) => parseInt(a.slice(4)) - parseInt(b.slice(4)));
     return names.length > 2 ? `${names[0]} to ${names.at(-1)}` : names.join(" and ");
   };
-  const clock = (minutes) =>
-    minutes == null
-      ? '<span class="muted">None</span>'
-      : rules.time(minutes) + (minutes >= 1440 ? ' <span class="muted">next day</span>' : "");
-  const editedNote = (day) =>
-    day.edited ? `<span class="report-edited">Edited ${rules.shortDate(day.edited)}</span>` : "";
-
   function table(list) {
-    const columns = [
-      { key: "date", label: "Date" },
-      { key: "in", label: "Punch in", number: true, sort: false },
-      { key: "out", label: "Punch out", number: true, sort: false },
-      { key: "late", label: "Late", number: true },
-      { key: "status", label: "Status", sort: false },
-    ];
-    const works = (day) => !["leave", "holiday"].includes(day.status) || day.in != null;
     const row = ({ day, off }) =>
       off
         ? `<tr class="is-quiet"><td>${offDates(off)}</td><td></td><td></td><td></td><td>${ui.status(off[0])}</td></tr>`
-        : `<tr${ui.attributes("reports-open", { iso: day.iso })}><td><button type="button" class="report-date"${ui.attributes("reports-open", { iso: day.iso, from: "button" })}>${rules.date(day.iso)}</button></td><td class="is-number">${works(day) ? clock(day.in) : ""}</td><td class="is-number">${works(day) ? clock(day.out) : ""}</td><td class="is-number">${day.late ? `${day.late} min` : ""}</td><td>${ui.status(day.status === "late" ? { ...day, label: "Late" } : day)}${editedNote(day)}</td></tr>`;
+        : OT.dayTable.row(day, "reports-open");
     const body = list
       .map(
         (group) =>
           `<tbody>${group.title ? `<tr class="is-week"><th scope="rowgroup" colspan="5">${group.title}${group.late ? `<span class="muted">, ${group.late} min late${group.cut ? `, ${group.cut} min removed by a cut` : ""}</span>` : ""}</th></tr>` : ""}${group.rows.map(row).join("")}</tbody>`,
       )
       .join("");
-    return `<div class="card report-table"><table class="table">${ui.tableHead(columns, view.sort, "reports-sort")}${body}</table></div>`;
+    return `<div class="card report-table"><table class="table">${ui.tableHead(OT.dayTable.columns({ dayLabel: "Date", sortable: ["date", "late"] }), view.sort, "reports-sort")}${body}</table></div>`;
   }
 
   function phoneList(list) {

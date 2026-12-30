@@ -208,6 +208,15 @@
     width: auto;
   }
 }
+@media (max-width: 379px) {
+  .preview-bar {
+    padding: 0 var(--space-1);
+    gap: var(--space-1);
+  }
+  .preview-bar a {
+    padding: 0 6px;
+  }
+}
 @media (min-width: 1024px) {
   .shell__side {
     width: var(--side);

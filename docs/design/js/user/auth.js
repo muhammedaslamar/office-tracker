@@ -51,7 +51,7 @@
     if (focus) return `[data-focus="${focus}"]`;
     const more = Object.entries({ iso, field }).filter(([, value]) => value);
     return action
-      ? `[data-action="${action}"]${more.map(([key, value]) => `[data-${key}="${value}"]`).join("")}`
+      ? `[data-action="${action}"]:not(tr)${more.map(([key, value]) => `[data-${key}="${value}"]`).join("")}`
       : "main";
   };
 
@@ -242,7 +242,7 @@
       "Late minutes are counted from your start time. You can change this later in Settings.",
       form(
         "auth-setup",
-        `${OT.shiftEditor.html()}${ui.field("setup-limit", "Late minutes allowed each month", { type: "number", inputmode: "numeric", value: rules.limitOf(OT.user.me, rules.monthOf(OT.user.clock.today)), attrs: 'min="1" max="600"', hint: "Over this limit, the most late day becomes a half-day salary cut." })}${submit("Save and continue")}`,
+        `${OT.shiftEditor.html()}${ui.field("setup-limit", "Late minutes allowed each month", { type: "number", inputmode: "numeric", value: rules.limitOf(OT.user.me, rules.monthOf(OT.user.clock.today)), attrs: 'min="1" max="600"', hint: "If you go over this limit, your biggest late day becomes a half-day salary cut." })}${submit("Save and continue")}`,
       ),
       true,
     );
