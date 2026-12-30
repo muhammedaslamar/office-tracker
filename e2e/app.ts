@@ -26,8 +26,8 @@ export const test = base.extend<{ errors: string[] }>({
   ],
 });
 
-let count = 0;
-export const newUsername = () => `test.${Date.now().toString(36)}${(count += 1)}`;
+/* Random, because tests run at the same moment. */
+export const newUsername = () => `test.${crypto.randomUUID().slice(0, 13)}`;
 
 export async function logIn(page: Page, username: string, password = DEMO_PASSWORD) {
   await page.goto("/login");

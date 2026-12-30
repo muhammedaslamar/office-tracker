@@ -1,13 +1,40 @@
 import type { NewAccount } from "@/application/ports";
 import { createAccountStore } from "./database/account-store";
-import { connectLocal } from "./database/connect";
+import { connect, connectLocal, type Connection, MIGRATIONS } from "./database/connect";
 import { createMembers } from "./database/members";
-import { user } from "./database/schema";
-import { eq } from "drizzle-orm";
+import * as schema from "./database/schema";
+import { eq, sql } from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-/** A real PostgreSQL in memory, with all tables, for one test file. */
+const { user } = schema;
+
+const { TEST_DATABASE_URL } = process.env;
+
+async function connectServer(url: string): Promise<Connection> {
+  const name = `test_${crypto.randomUUID().replaceAll("-", "")}`;
+  const server = await connect(url);
+  await server.db.execute(sql.raw(`create database ${name}`));
+  const { db, close } = await connect(Object.assign(new URL(url), { pathname: name }).href);
+  await migrate(db as NodePgDatabase<typeof schema>, { migrationsFolder: MIGRATIONS });
+  return {
+    db,
+    close: async () => {
+      await close();
+      await server.db.execute(sql.raw(`drop database ${name}`));
+      await server.close();
+    },
+  };
+}
+
+/**
+ * An empty database with all tables, for one test file. It lives in memory, or on the PostgreSQL server of
+ * TEST_DATABASE_URL. That server uses the same driver as the website online.
+ */
 export async function createTestDatabase(start = "2026-06-17T05:41:20Z") {
-  const { db, close } = await connectLocal();
+  const { db, close } = await (TEST_DATABASE_URL
+    ? connectServer(TEST_DATABASE_URL)
+    : connectLocal());
   const time = { now: new Date(start) };
   const clock = { now: () => time.now };
   const accounts = createAccountStore(db);
