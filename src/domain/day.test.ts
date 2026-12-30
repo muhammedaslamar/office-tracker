@@ -117,11 +117,17 @@ describe("a special timing", () => {
 describe("a disabled account", () => {
   const disabled = [{ from: "2026-06-15", until: "2026-06-18" }];
 
-  it("collects no missing punches and no leave until it is enabled again", () => {
+  it("collects no missing punches until it is enabled again", () => {
     expect(read({ disabled })).toMatchObject({ status: "none" });
-    expect(read({ disabled, entries: { [WEDNESDAY]: { leave: "full" } } }).leave).toBeUndefined();
     expect(read({ disabled }, "2026-06-12").status).toBe("missing");
     expect(read({ disabled }, "2026-06-18").status).toBe("missing");
+  });
+
+  it("counts leave only after it is enabled again", () => {
+    const entries = { [WEDNESDAY]: { leave: "full" as const } };
+    const still = [{ from: "2026-06-15", until: null }];
+    expect(read({ disabled: still, entries }).leave).toBeUndefined();
+    expect(read({ disabled, entries })).toMatchObject({ leave: "full", status: "leave" });
   });
 
   it("keeps the punches that were made", () => {

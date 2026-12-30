@@ -54,8 +54,9 @@ export interface Day extends Entry {
   early: number;
 }
 
-const isDisabled = ({ disabled = [] }: Person, date: IsoDate) =>
-  disabled.some(({ from, until }) => date >= from && (!until || date < until));
+/** The time in which the account was disabled, if this day is inside it. */
+const disabledPeriodOf = ({ disabled = [] }: Person, date: IsoDate) =>
+  disabled.find(({ from, until }) => date >= from && (!until || date < until));
 
 /** Works out one day, before half-day cuts are decided. */
 export function readDay(person: Person, date: IsoDate, now: Now): Day {
@@ -68,7 +69,10 @@ export function readDay(person: Person, date: IsoDate, now: Now): Day {
   if (special?.kind === "holiday") return { ...day, status: "holiday" };
   /* Earlier days of the first month can be filled in, but nobody has to. */
   if (date < person.joined && !hasPunch && !entry.leave) return { ...day, status: "none" };
-  if (isDisabled(person, date) && !hasPunch) return { ...day, leave: undefined, status: "none" };
+  const disabled = disabledPeriodOf(person, date);
+  /* Planned leave does not count while the account is disabled. After it is enabled again, it does. */
+  if (disabled && !hasPunch && !(disabled.until && entry.leave))
+    return { ...day, leave: undefined, status: "none" };
   if (!shift) return { ...day, status: hasPunch ? workedStatus(day, now) : "off" };
   if (entry.leave === "full") return { ...day, status: "leave" };
   if (!hasPunch) return { ...day, status: statusWithoutPunch(day, shift, now) };

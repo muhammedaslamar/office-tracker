@@ -39,7 +39,9 @@ export function MenuButton({ label, items }: { label: string; items: MenuItem[] 
   useEffect(() => {
     if (!isOpen || hasPopover()) return;
     const onPress = (event: Event) => {
-      if (!menu.current?.contains(event.target as Node)) close();
+      /* The button closes the menu itself. */
+      const parts = [menu.current, button.current];
+      if (!parts.some((part) => part?.contains(event.target as Node))) close();
     };
     addEventListener("pointerdown", onPress);
     return () => removeEventListener("pointerdown", onPress);
@@ -48,6 +50,7 @@ export function MenuButton({ label, items }: { label: string; items: MenuItem[] 
   function open() {
     const element = menu.current;
     const anchor = button.current?.firstElementChild;
+    if (isOpen && !hasPopover()) return close();
     if (!element || !anchor || isOpen) return;
     show(element);
     const box = anchor.getBoundingClientRect();

@@ -74,9 +74,9 @@ person is still a good idea before many people use the app.
 | -------------- | ------------------------------------------------------------------------------------ |
 | Rules          | Late minutes, limits, cuts, half-day leave, night shifts, month ends, changed shifts |
 | Database       | Actions run against a real local PostgreSQL, not a fake one                          |
-| Real browser   | A visible Chrome window does every feature like a person: types, clicks, downloads   |
+| Real browser   | Chrome does every feature like a person: types, clicks, downloads                    |
 | Sizes          | Phone, tablet and desktop                                                            |
-| Other browsers | The same tests in the Firefox and Safari engines (Playwright)                        |
+| Other browsers | Before version 1.0: the same tests in the Firefox and Safari engines (Playwright)    |
 | Access         | One user tries to read or change another user's data, and to open admin pages        |
 | Accessibility  | Keyboard, labels, contrast and touch size                                            |
 
@@ -93,8 +93,9 @@ because the automatic tests cannot replace one.
 - A temporary password from the admin must be changed at the next login.
 - A login lasts 90 days and is renewed with use.
 - A new password logs out every other phone. A reset by the admin or a disabled account logs out all phones.
-- Login, sign-up and recovery have a limit on tries. The strict limit is for each username and is kept in the
-  database. The limit for each network address is looser, because friends in one office share one address.
+- Login, sign-up and recovery have a limit on tries, kept in the database. For a login it is strict and counts for each
+  username. The limit for each network address is looser, because friends in one office share one address. Recovery has
+  only the looser one: its code cannot be guessed, and a stranger must not be able to close this last way in.
 - A wrong username and a wrong password show the same message.
 - Sign-up needs the invite code. The admin can change it at any time.
 
@@ -129,6 +130,7 @@ There is no public "become admin" page, and no default password.
 3. It saves the admin in the online database. It stops if an admin already exists.
 4. The owner logs in on the website and sets their working hours, because the admin is also a normal user. Then they
    copy the invite code from Admin panel, Users.
+5. The address of the online database is then removed from `.env.local`. `npm run dev` refuses to open it.
 
 If the admin forgets the password, they use their recovery code, or the owner runs `npm run admin:reset`. Both
 commands need the database key, which only the owner has.

@@ -48,6 +48,8 @@ own tests beside the code (`npm test`). All people are made up.
 | C8   | Disable, Undo, delete                                            | The person is logged out at once. Delete needs the typed username                    |
 | C9   | Open the menu of an admin                                        | It has no reset, disable or delete                                                   |
 | C10  | Change the invite code                                           | The old code stops at once                                                           |
+| C11  | Disable a person, and enable the account after some weeks        | The days between show no missing punches                                             |
+| C12  | Open the menus and Reports in a browser like iOS 16.4            | They work                                                                            |
 
 ## Every page
 

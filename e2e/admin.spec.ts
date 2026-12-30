@@ -295,6 +295,10 @@ test("menus and reports work on a phone with iOS 16.4", async ({ page }) => {
   await expect(reset).toBeHidden();
   await expect(more).toBeFocused();
   await more.click();
+  await expect(reset).toBeVisible();
+  await more.click();
+  await expect(reset).toBeHidden();
+  await more.click();
   await page.getByRole("heading", { name: "Users", exact: true }).click();
   await expect(reset).toBeHidden();
   await more.click();
