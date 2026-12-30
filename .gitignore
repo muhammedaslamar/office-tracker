@@ -53,3 +53,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Skills made by others. They stay on this computer. See docs/decisions.md
+/.claude/skills/
