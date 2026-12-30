@@ -19,6 +19,9 @@
 .shell__me {
   display: none;
 }
+.shell__top .link {
+  padding: var(--space-3) 0;
+}
 .shell__top {
   display: flex;
   height: 52px;
