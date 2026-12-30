@@ -1,11 +1,10 @@
-import { addDays } from "./calendar-date";
+import { addDays, type IsoDate } from "./calendar-date";
 import type { Now, Person } from "./day";
-import { type LocalMoment, MINUTES_IN_DAY } from "./local-time";
+import { type LocalMoment, type Minutes, MINUTES_IN_DAY } from "./local-time";
+import { openUntil } from "./punch-times";
 import { shiftOn } from "./schedule";
 
-/** After the shift ends, an open punch-in still belongs to that day for this long. */
-const LATE_PUNCH_OUT = 6 * 60;
-/** A shift that starts just after midnight can be reached this early, on the evening before. */
+/** People can punch in this early. A shift just after midnight can be reached on the evening before. */
 const EARLY_PUNCH_IN = 2 * 60;
 
 /**
@@ -18,25 +17,31 @@ export function findWorkDate(person: Person, { date, minutes }: LocalMoment): No
   if (isOnDay(person, yesterday, sinceYesterday))
     return { today: yesterday, minutes: sinceYesterday };
 
-  const tomorrow = addDays(date, 1);
   const untilTomorrow = minutes - MINUTES_IN_DAY;
-  if (!isOnDay(person, date, minutes) && isAlmostDue(person, tomorrow, untilTomorrow))
-    return { today: tomorrow, minutes: untilTomorrow };
+  if (!isOnDay(person, date, minutes) && minutes >= nextPunchIn(person, date))
+    return { today: addDays(date, 1), minutes: untilTomorrow };
 
   return { today: date, minutes };
 }
 
 /** The shift of this date is still running, or its punch-out is still expected. */
-function isOnDay({ schedule, entries, joined }: Person, date: string, minutes: number): boolean {
-  const entry = entries[date];
-  const end = shiftOn(schedule, date)?.end ?? 0;
-  const isOpen = entry?.in != null && entry.out == null;
-  if (isOpen) return minutes <= Math.max(end, MINUTES_IN_DAY - LATE_PUNCH_OUT) + LATE_PUNCH_OUT;
-  if (entry?.leave === "full" || (date < joined && !entry)) return false;
-  return minutes < end;
+function isOnDay(person: Person, date: IsoDate, minutes: Minutes): boolean {
+  const entry = person.entries[date];
+  const shift = shiftOn(person.schedule, date);
+  const isRunning = shift != null && minutes < shift.end;
+  if (entry?.in != null && entry.out == null)
+    return isRunning || minutes <= Math.min(openUntil(shift, entry.in), nextPunchIn(person, date));
+  if (entry?.leave === "full" || (date < person.joined && !entry)) return false;
+  return isRunning;
 }
 
-function isAlmostDue({ schedule }: Person, date: string, minutes: number): boolean {
-  const shift = shiftOn(schedule, date);
-  return shift != null && shift.start - minutes <= EARLY_PUNCH_IN;
+/** When the punch-in of the next day can start, counted on this date. */
+function nextPunchIn(person: Person, date: IsoDate): Minutes {
+  const next = shiftOn(person.schedule, addDays(date, 1));
+  return next ? next.start + MINUTES_IN_DAY - EARLY_PUNCH_IN : Infinity;
+}
+
+/** The first date that a new shift or limit can count for. It never changes a night that has started. */
+export function firstOpenDate({ today, minutes }: Now): IsoDate {
+  return addDays(today, Math.max(0, Math.floor(minutes / MINUTES_IN_DAY)));
 }

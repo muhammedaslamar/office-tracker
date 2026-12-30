@@ -19,7 +19,11 @@ const PASSWORD_LOGIN = "credential";
 /** Better Auth needs an email for each account. This one is never shown and cannot receive mail. */
 const hiddenEmail = (id: string) => `${id}@office-tracker.invalid`;
 
-export function createAccountStore(db: Database): AccountStore {
+/** PostgreSQL refuses a second row with the same username, also when two people save at once. */
+const isTaken = (error: unknown): boolean =>
+  error instanceof Error && (("code" in error && error.code === "23505") || isTaken(error.cause));
+
+export function createAccountStore(db: Database | Transaction): AccountStore {
   async function setPassword(tx: Transaction, userId: string, hash: string, mustChange: boolean) {
     await tx
       .update(account)
@@ -76,8 +80,13 @@ export function createAccountStore(db: Database): AccountStore {
       return found?.hash ?? null;
     },
 
-    setPassword: (id, hash, { mustChange }) =>
-      db.transaction((tx) => setPassword(tx, id, hash, mustChange)),
+    setPassword: (id, hash) => db.transaction((tx) => setPassword(tx, id, hash, false)),
+
+    setTemporaryPassword: (id, hash) =>
+      db.transaction(async (tx) => {
+        await setPassword(tx, id, hash, true);
+        await tx.delete(recoveryCode).where(eq(recoveryCode.userId, id));
+      }),
 
     async setRecoveryHash(userId, hash) {
       const values = { hash, createdAt: new Date() };
@@ -104,19 +113,18 @@ export function createAccountStore(db: Database): AccountStore {
         return true;
       }),
 
-    rename: (id, name, username) =>
-      db.transaction(async (tx) => {
-        const [owner] = await tx
-          .select({ id: user.id })
-          .from(user)
-          .where(eq(user.username, username));
-        if (owner && owner.id !== id) return false;
-        await tx
+    async rename(id, name, username) {
+      try {
+        await db
           .update(user)
           .set({ name, username, displayUsername: username, updatedAt: new Date() })
           .where(eq(user.id, id));
         return true;
-      }),
+      } catch (error) {
+        if (isTaken(error)) return false;
+        throw error;
+      }
+    },
 
     async finishSetup(id) {
       await db.update(user).set({ isSetUp: true }).where(eq(user.id, id));
@@ -157,5 +165,7 @@ export function createAccountStore(db: Database): AccountStore {
     async log(adminId, action, username) {
       await db.insert(adminLog).values({ adminId, action, username });
     },
+
+    together: (work) => db.transaction((tx) => work(createAccountStore(tx))),
   };
 }

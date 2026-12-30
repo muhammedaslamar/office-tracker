@@ -52,6 +52,14 @@ describe("month summary", () => {
   });
 });
 
+it("does not count leave on a day that became a holiday", () => {
+  const me = person({
+    entries: { "2026-06-22": { leave: "full" } },
+    specialDays: { "2026-06-22": { kind: "holiday", name: "Holiday" } },
+  });
+  expect(summarizeMonth(me, "2026-06", july).leaveDays).toBe(0);
+});
+
 describe("changes later", () => {
   it("of the shift leave earlier days as they were", () => {
     const me = person({ entries: lateBy({ "2026-06-09": 20, "2026-06-16": 20 }) });

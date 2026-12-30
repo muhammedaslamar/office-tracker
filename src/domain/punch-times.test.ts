@@ -33,4 +33,14 @@ describe("typed punch times", () => {
       out: at("24:20"),
     });
   });
+
+  it("can be after midnight on an evening shift and on a day off", () => {
+    const evening = { start: at("14:00"), end: at("23:00") };
+    expect(placeTimes({ in: at("14:00"), out: at("0:30") }, evening).out).toBe(at("24:30"));
+    expect(placeTimes({ in: at("22:00"), out: at("6:00") }, null).out).toBe(at("30:00"));
+  });
+
+  it("do not turn a typing mistake into the next day", () => {
+    expect(placeTimes({ in: at("9:30"), out: at("5:00") }, OFFICE).out).toBe(at("5:00"));
+  });
 });

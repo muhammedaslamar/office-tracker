@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import type { Database } from "../database/connect";
 import * as schema from "../database/schema";
 
-const DAY = 24 * 60 * 60;
+export const DAY = 24 * 60 * 60;
 export const LOGIN_DAYS = 90;
 export const DISABLED = "ACCOUNT_DISABLED";
 

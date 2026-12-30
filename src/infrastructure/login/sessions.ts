@@ -1,6 +1,6 @@
 import { APIError } from "better-auth";
 import type { CurrentUser, Sessions } from "@/application/ports";
-import { type Auth, DISABLED } from "./auth";
+import { type Auth, DAY, DISABLED, LOGIN_DAYS } from "./auth";
 
 /** `readHeaders` gives the headers of the current request, with the login cookie. */
 export function createSessions(auth: Auth, readHeaders: () => Promise<Headers>): Sessions {
@@ -13,7 +13,10 @@ export function createSessions(auth: Auth, readHeaders: () => Promise<Headers>):
       });
       if (!found?.user.isActive) return null;
       const { id, name, username, role, mustChangePassword, isSetUp } = found.user;
-      return { id, name, username, role, mustChangePassword, isSetUp } as CurrentUser;
+      const secondsLeft = (new Date(found.session.expiresAt).getTime() - Date.now()) / 1000;
+      const isRenewalDue = secondsLeft < (LOGIN_DAYS - 1) * DAY;
+      const user = { id, name, username, role, mustChangePassword, isSetUp, isRenewalDue };
+      return user as CurrentUser;
     },
 
     async logIn(username, password) {

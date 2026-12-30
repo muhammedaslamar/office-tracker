@@ -52,4 +52,23 @@ describe("work date", () => {
     expect(find("2026-06-17", "23:50", { shift })).toEqual(["2026-06-18", -10]);
     expect(find("2026-06-17", "21:00", { shift })[0]).toBe("2026-06-17");
   });
+
+  it("keeps work that starts late on a day off together", () => {
+    const entries = { "2026-06-20": { in: at("22:00") } };
+    expect(find("2026-06-21", "6:00", { entries })).toEqual(["2026-06-20", at("30:00")]);
+    expect(find("2026-06-21", "15:00", { entries })[0]).toBe("2026-06-21");
+  });
+
+  it("lets a forgotten punch-out go when the next shift comes", () => {
+    const shift = { start: at("0:30"), end: at("8:30") };
+    const entries = { "2026-06-17": { in: at("0:25") } };
+    expect(find("2026-06-17", "23:50", { shift, entries })[0]).toBe("2026-06-18");
+
+    const me = person(night({ in: at("22:00") }));
+    me.schedule.specialDays["2026-06-18"] = { kind: "timing", start: at("9:30"), end: at("18:30") };
+    const work = (time: string) =>
+      findWorkDate(me, { date: "2026-06-18", minutes: at(time) }).today;
+    expect(work("6:10")).toBe("2026-06-17");
+    expect(work("9:25")).toBe("2026-06-18");
+  });
 });

@@ -1,7 +1,7 @@
 import { and, asc, between, eq, inArray } from "drizzle-orm";
 import { type Change, reverseOf } from "@/application/change";
 import type { Clock, Member, Members } from "@/application/ports";
-import type { IsoDate } from "@/domain/calendar-date";
+import { addDays, firstDayOf, type IsoDate, lastDayOf, monthOf } from "@/domain/calendar-date";
 import type { Entry } from "@/domain/day";
 import { minutesOn, toInstant, toLocal } from "@/domain/local-time";
 import { findWorkDate } from "@/domain/work-date";
@@ -35,7 +35,9 @@ export function createMembers(db: Database, clock: Clock): Members {
         .from(user)
         .where(eq(user.role, "user"))
         .orderBy(asc(user.name));
-      return loadMembers(db, rows, { from, to });
+      /* Cuts need whole months, and a night shift can have started on the day before. */
+      const range = { from: addDays(firstDayOf(monthOf(from)), -1), to: lastDayOf(monthOf(to)) };
+      return loadMembers(db, rows, range);
     },
 
     change: (id, decide) =>

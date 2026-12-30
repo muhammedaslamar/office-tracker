@@ -15,7 +15,7 @@ export type Saved = { changeId: string; problem?: undefined } | { problem: strin
 
 export interface Members {
   find(id: string): Promise<Member | null>;
-  /** Everyone with an account, with the entries from one date to another. */
+  /** Every normal user, with the entries of at least the whole months around these dates. */
   list(from: IsoDate, to: IsoDate): Promise<Member[]>;
   /** Reads the member, lets a use case decide and saves the change, all in one step. */
   change(id: string, decide: (member: Member, now: Now) => Outcome): Promise<Saved>;
@@ -45,6 +45,8 @@ export interface CurrentUser {
   role: Role;
   mustChangePassword: boolean;
   isSetUp: boolean;
+  /** The login was not made longer for a day or more. */
+  isRenewalDue: boolean;
 }
 
 export interface NewAccount {
@@ -65,7 +67,9 @@ export interface AccountStore {
   find(id: string): Promise<{ id: string; username: string; role: Role } | null>;
   passwordHash(id: string): Promise<string | null>;
   /** A new password logs out every phone. */
-  setPassword(id: string, hash: string, options: { mustChange: boolean }): Promise<void>;
+  setPassword(id: string, hash: string): Promise<void>;
+  /** A password from the admin must be changed at the next login. It also ends the recovery code. */
+  setTemporaryPassword(id: string, hash: string): Promise<void>;
   setRecoveryHash(id: string, hash: string): Promise<void>;
   /** Uses up the old code in the same step, so that it works only once. */
   recover(values: {
@@ -84,6 +88,8 @@ export interface AccountStore {
   inviteCode(): Promise<string | null>;
   setInviteCode(code: string): Promise<void>;
   log(adminId: string, action: string, username?: string): Promise<void>;
+  /** Saves everything in `work` together, or nothing. */
+  together<T>(work: (store: AccountStore) => Promise<T>): Promise<T>;
 }
 
 /** Logins on phones and computers, kept with a cookie. */

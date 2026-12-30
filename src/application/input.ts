@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { isIsoDate } from "@/domain/calendar-date";
 import { isTimeZone, MINUTES_IN_DAY } from "@/domain/local-time";
+import { MAX_LIMIT } from "@/domain/schedule";
 
 /** Shapes of everything the browser can send. The server checks each of them again. */
 export const NAME_LENGTH = 60;
 export const PASSWORD_LENGTH = { min: 8, max: 128 };
-export const MAX_LIMIT = 600;
 
 export const dateInput = z.string().refine(isIsoDate, "Choose a date.");
 const clockInput = z
@@ -40,13 +40,14 @@ export const weekInput = z.strictObject({
 export const limitInput = z.number().int().min(1).max(MAX_LIMIT);
 
 /* Names go into pages, tables and file names, so hidden control characters are not allowed. */
+const NO_CONTROL_CHARACTERS = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u;
 const text = (missing: string) =>
   z
     .string()
     .trim()
     .min(1, missing)
     .max(NAME_LENGTH, `Use at most ${NAME_LENGTH} characters.`)
-    .regex(/^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u, "Use only letters, numbers and signs.");
+    .regex(NO_CONTROL_CHARACTERS, "Use only letters, numbers and signs.");
 
 export const specialDayInput = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("holiday"), name: text("Enter the name of the holiday.") }),
@@ -79,19 +80,29 @@ export const signUpInput = z.object({
   inviteCode: z.string().trim().min(1, "Enter the invite code from your admin.").max(40),
   timeZone: timeZoneInput,
 });
+/** Any username someone can type. Only its shape is checked, so the answer does not say more. */
+const typedUsername = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1, "Enter your username.")
+  .max(100, "Check your username.")
+  .regex(NO_CONTROL_CHARACTERS, "Check your username.");
+
 export const logInInput = z.object({
-  username: z.string().trim().toLowerCase().min(1, "Enter your username.").max(100),
+  username: typedUsername,
   password: z.string().min(1, "Enter your password.").max(200),
 });
 export const recoverInput = z.object({
-  username: z.string().trim().toLowerCase().min(1, "Enter your username.").max(100),
+  username: typedUsername,
   recoveryCode: z.string().trim().min(1, "Enter your recovery code.").max(60),
   password: passwordInput,
 });
 export const renameInput = z.object({ name: nameInput, username: usernameInput });
+export const currentPasswordInput = z.string().min(1, "Enter your current password.").max(200);
 export const changePasswordInput = z
   .object({
-    current: z.string().min(1, "Enter your current password.").max(200),
+    current: currentPasswordInput,
     password: passwordInput,
   })
   .refine(({ current, password }) => current !== password, {

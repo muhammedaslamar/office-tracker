@@ -30,7 +30,9 @@ export interface Report {
 const LEAVE_SIZE = { full: 1, first: 0.5, second: 0.5 };
 
 export function countLeave(days: Day[]): number {
-  return days.reduce((sum, day) => sum + (day.leave ? LEAVE_SIZE[day.leave] : 0), 0);
+  /* A day that became a holiday or a week-off later needs no leave. */
+  const size = ({ leave, shift }: Day) => (leave && shift ? LEAVE_SIZE[leave] : 0);
+  return days.reduce((sum, day) => sum + size(day), 0);
 }
 
 const countLate = (days: Day[]) => days.filter((day) => day.late > 0).length;

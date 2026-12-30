@@ -34,6 +34,7 @@ export interface Schedule {
 export type Leave = "full" | "first" | "second";
 
 export const DEFAULT_LIMIT = 120;
+export const MAX_LIMIT = 600;
 
 /** The version that was valid at a date, so that a change never touches old reports. */
 function versionAt<T extends { from: string }>(versions: T[], key: string): T {

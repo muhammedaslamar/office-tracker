@@ -107,15 +107,15 @@ describe("undo", () => {
 });
 
 describe("the list for the admin", () => {
-  it("has every user but no admin, with entries of the chosen days only", async () => {
+  it("has every user but no admin, with entries of the whole months only", async () => {
     test.setTime("2026-06-17T05:41:20Z");
     await test.addPerson("boss", { role: "admin" });
-    const id = await test.addPerson("range");
-    for (const date of ["2026-06-10", "2026-06-16"])
+    const id = await test.addPerson("range", { joined: "2026-05-01" });
+    for (const date of ["2026-05-20", "2026-06-10", "2026-06-16"])
       saved(await test.members.change(id, (me, now) => saveDay(me, now, { date, in: at("9:30") })));
     const list = await test.members.list("2026-06-15", "2026-06-30");
     expect(list.some((member) => member.username === "boss")).toBe(false);
     const found = list.find((member) => member.id === id);
-    expect(Object.keys(found?.entries ?? {})).toEqual(["2026-06-16"]);
+    expect(Object.keys(found?.entries ?? {}).sort()).toEqual(["2026-06-10", "2026-06-16"]);
   });
 });

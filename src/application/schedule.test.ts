@@ -23,6 +23,13 @@ describe("schedule changes", () => {
     expect(twice.schedule.shifts[1].week.mon?.start).toBe(at("8:00"));
   });
 
+  it("do not change a night shift that has started", () => {
+    const night = person({ shift: NIGHT, entries: { "2026-06-16": { in: at("22:00") } } });
+    const office = weekOf({ start: at("9:30"), end: at("18:30") });
+    const change = changeOf(saveShift(night, now("2026-06-16", "26:00"), office));
+    expect(change).toMatchObject({ versions: [{ from: "2026-01-01" }, { from: "2026-06-17" }] });
+  });
+
   it("add a limit version from this month", () => {
     const change = changeOf(saveLimit(person(), today, 60));
     expect(change).toEqual({

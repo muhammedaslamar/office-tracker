@@ -32,13 +32,18 @@ const person = (username: string) => ({
   inviteCode: "TEST-CODE",
   timeZone: "Asia/Dubai",
 });
-const boss = { id: "admin-1" } as CurrentUser;
+const boss = { id: "admin-1", role: "admin" as const };
+
+const asCurrent = (row: Omit<CurrentUser, "isRenewalDue">): CurrentUser => ({
+  ...row,
+  isRenewalDue: false,
+});
 
 async function join(username: string) {
   const result = await accounts.signUp(person(username), "1.1.1.1");
   if (result.errors) throw new Error(JSON.stringify(result.errors));
   const [row] = await test.db.select().from(user).where(eq(user.username, username.toLowerCase()));
-  return { recoveryCode: result.recoveryCode, id: row.id, row, user: row as CurrentUser };
+  return { recoveryCode: result.recoveryCode, id: row.id, row, user: asCurrent(row) };
 }
 const addSession = (userId: string) =>
   test.db
@@ -65,7 +70,7 @@ describe("sign-up", () => {
       await test.db.select().from(recoveryCode),
       await test.db.select().from(user),
     ]);
-    expect(code).toMatch(/^([2-9A-Z]{4}-){4}[2-9A-Z]{4}$/);
+    expect(code).toMatch(/^([2-9A-Z]{4}-){3}[2-9A-Z]{4}$/);
     expect(stored).not.toContain(code);
     expect(stored).not.toContain("a-made-up-password");
     expect(await test.accounts.passwordHash(id)).toBeTruthy();
@@ -104,6 +109,11 @@ describe("login", () => {
     const unknown = await accounts.logIn({ username: "nobody.here", password: "x" }, "2.2.2.2");
     expect(wrong.errors).toBeTruthy();
     expect(wrong).toEqual(unknown);
+  });
+
+  it("refuses hidden characters without an error of the server", async () => {
+    const result = await accounts.logIn({ username: "a\0b", password: "x" }, "2.2.2.2");
+    expect(result.errors).toHaveProperty("username");
   });
 
   it("stops after five wrong tries, and opens again after 15 minutes", async () => {
@@ -151,7 +161,10 @@ describe("recovery code", () => {
 
   it("is replaced by a new one", async () => {
     const { user: me, recoveryCode: old } = await join("fresh.code");
-    const code = await accounts.makeRecoveryCode(me);
+    expect((await accounts.makeRecoveryCode(me, "wrong")).errors).toHaveProperty("current");
+    const made = await accounts.makeRecoveryCode(me, "a-made-up-password");
+    if (made.errors) throw new Error("The code was not made.");
+    const code = made.recoveryCode;
     const input = { username: "fresh.code", password: "new-password-1" };
     expect(
       (await accounts.recover({ ...input, recoveryCode: old }, "5.5.5.5")).errors,
@@ -188,7 +201,7 @@ describe("password and name", () => {
 
 describe("admin actions", () => {
   it("give a temporary password that must be changed", async () => {
-    const { id } = await join("reset.me");
+    const { id, recoveryCode: oldCode } = await join("reset.me");
     await addSession(id);
     const result = await admin.resetPassword(boss, id);
     if (result.problem !== undefined) throw new Error(result.problem);
@@ -196,12 +209,16 @@ describe("admin actions", () => {
     expect(await sessions.logIn("reset.me", result.password)).toBe("ok");
     const [row] = await test.db.select().from(user).where(eq(user.id, id));
     expect(row.mustChangePassword).toBe(true);
-    const me = row as CurrentUser;
+    const me = asCurrent(row);
     expect((await accounts.replaceTemporaryPassword(me, result.password)).errors).toBeTruthy();
-    expect((await accounts.replaceTemporaryPassword(me, "my-own-password")).errors).toBeUndefined();
+    const old = { username: "reset.me", recoveryCode: oldCode, password: "stolen-password" };
+    expect((await accounts.recover(old, "7.7.7.7")).errors).toBeTruthy();
+    expect(await accounts.replaceTemporaryPassword(me, "my-own-password")).toHaveProperty(
+      "recoveryCode",
+    );
     const [after] = await test.db.select().from(user).where(eq(user.id, id));
     expect(after.mustChangePassword).toBe(false);
-    const again = await accounts.replaceTemporaryPassword(after as CurrentUser, "third-password");
+    const again = await accounts.replaceTemporaryPassword(asCurrent(after), "third-password");
     expect(again.errors).toBeTruthy();
   });
 
@@ -228,6 +245,13 @@ describe("admin actions", () => {
     expect((await admin.resetPassword(boss, id)).problem).toBeTruthy();
     expect((await admin.setActive(boss, id, false)).problem).toBeTruthy();
     expect((await admin.remove(boss, id, "the.admin")).problem).toBeTruthy();
+  });
+
+  it("work only for an admin", async () => {
+    const { id, user: me } = await join("not.admin");
+    await expect(admin.resetPassword(me, id)).rejects.toThrow("Only an admin");
+    expect(() => admin.setActive(me, id, false)).toThrow("Only an admin");
+    expect(() => admin.changeInviteCode(me)).toThrow("Only an admin");
   });
 
   it("change the invite code and stop the old one", async () => {

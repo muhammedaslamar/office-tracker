@@ -13,7 +13,11 @@
     "format:check": "prettier --check .",
     "design:check": "node docs/design/tools/check.mjs",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "admin:create": "tsx scripts/admin-create.ts",
+    "admin:reset": "tsx scripts/admin-reset.ts",
+    "demo:seed": "tsx scripts/demo-seed.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "better-auth": "^1.7.32",

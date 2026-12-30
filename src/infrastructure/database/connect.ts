@@ -23,6 +23,8 @@ async function connectOnline(url: string): Promise<Connection> {
   const { Pool } = await import("pg");
   const { drizzle } = await import("drizzle-orm/node-postgres");
   const pool = new Pool({ connectionString: url, max: 5 });
+  /* A sleeping database closes idle connections. The pool opens new ones, so this must not stop the app. */
+  pool.on("error", (error) => console.error("Database connection closed:", error.message));
   return { db: drizzle(pool, { schema }), close: () => pool.end() };
 }
 

@@ -1,6 +1,7 @@
 import { toLocal } from "@/domain/local-time";
 import {
   changePasswordInput,
+  currentPasswordInput,
   fieldErrors,
   type FieldErrors,
   logInInput,
@@ -9,15 +10,15 @@ import {
   renameInput,
   signUpInput,
 } from "./input";
+import { WRONG_LOGIN } from "./messages";
 import type { AccountStore, Attempts, Clock, CurrentUser, Secrets, Sessions } from "./ports";
 
 export type FormResult<T = object> = ({ errors?: undefined } & T) | { errors: FieldErrors };
 
-export const RECOVERY_CODE_GROUPS = 5;
+export const RECOVERY_CODE_GROUPS = 4;
 export const INVITE_CODE_GROUPS = 2;
 
 const TOO_MANY = "Too many tries. Wait 15 minutes, then try again.";
-const WRONG_LOGIN = "Username or password is not correct";
 
 interface Needs {
   store: AccountStore;
@@ -107,19 +108,17 @@ export function createAccounts({ store, sessions, secrets, attempts, clock }: Ne
     async changePassword(user: CurrentUser, input: unknown): Promise<FormResult> {
       const parsed = changePasswordInput.safeParse(input);
       if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-      const { current, password } = parsed.data;
-      if (!(await attempts.take(`password:user:${user.id}`, 5, 15)))
-        return { errors: { current: TOO_MANY } };
-      const hash = await store.passwordHash(user.id);
-      if (!hash || !(await secrets.verifyPassword(current, hash)))
-        return { errors: { current: "Current password is not correct." } };
-      await attempts.clear(`password:user:${user.id}`);
-      await replacePassword(user, password);
+      const problem = await checkPassword(user, parsed.data.current);
+      if (problem) return { errors: { current: problem } };
+      await replacePassword(user, parsed.data.password);
       return {};
     },
 
-    /** The first login with a password from the admin. The person has just typed that password. */
-    async replaceTemporaryPassword(user: CurrentUser, input: unknown): Promise<FormResult> {
+    /** The first login with a password from the admin. That reset also ended the old recovery code. */
+    async replaceTemporaryPassword(
+      user: CurrentUser,
+      input: unknown,
+    ): Promise<FormResult<{ recoveryCode: string }>> {
       const parsed = passwordInput.safeParse(input);
       if (!parsed.success) return { errors: { password: parsed.error.issues[0].message } };
       if (!user.mustChangePassword)
@@ -129,14 +128,21 @@ export function createAccounts({ store, sessions, secrets, attempts, clock }: Ne
         return {
           errors: { password: "Choose a password that is different from the current one." },
         };
+      const recoveryCode = await newRecoveryCode(user);
       await replacePassword(user, parsed.data);
-      return {};
+      return { recoveryCode };
     },
 
-    async makeRecoveryCode(user: CurrentUser): Promise<string> {
-      const code = secrets.makeCode(RECOVERY_CODE_GROUPS);
-      await store.setRecoveryHash(user.id, secrets.hashCode(code));
-      return code;
+    /** Asks for the password, so that an unlocked phone is not enough to take over the account. */
+    async makeRecoveryCode(
+      user: CurrentUser,
+      input: unknown,
+    ): Promise<FormResult<{ recoveryCode: string }>> {
+      const parsed = currentPasswordInput.safeParse(input);
+      if (!parsed.success) return { errors: { current: parsed.error.issues[0].message } };
+      const problem = await checkPassword(user, parsed.data);
+      if (problem) return { errors: { current: problem } };
+      return { recoveryCode: await newRecoveryCode(user) };
     },
 
     async rename(user: CurrentUser, input: unknown): Promise<FormResult> {
@@ -147,8 +153,23 @@ export function createAccounts({ store, sessions, secrets, attempts, clock }: Ne
     },
   };
 
+  /** The problem with a typed current password, if there is one. */
+  async function checkPassword(user: CurrentUser, typed: string): Promise<string | undefined> {
+    if (!(await attempts.take(`password:user:${user.id}`, 5, 15))) return TOO_MANY;
+    const hash = await store.passwordHash(user.id);
+    if (!hash || !(await secrets.verifyPassword(typed, hash)))
+      return "Current password is not correct.";
+    await attempts.clear(`password:user:${user.id}`);
+  }
+
+  async function newRecoveryCode(user: CurrentUser): Promise<string> {
+    const code = secrets.makeCode(RECOVERY_CODE_GROUPS);
+    await store.setRecoveryHash(user.id, secrets.hashCode(code));
+    return code;
+  }
+
   async function replacePassword(user: CurrentUser, password: string) {
-    await store.setPassword(user.id, await secrets.hashPassword(password), { mustChange: false });
+    await store.setPassword(user.id, await secrets.hashPassword(password));
     await sessions.logIn(user.username, password);
   }
 }
