@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3210;
+const LAST = "invite-code.spec.ts";
 const FOLDER = ".data/e2e";
 
 /** The tests use a real build of the app, a new local database and made-up people. */
@@ -21,14 +22,22 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "phone", use: { ...devices["Pixel 7"] } },
+    { name: "phone", testIgnore: LAST, use: { ...devices["Pixel 7"] } },
     {
       name: "desktop",
+      testIgnore: LAST,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    /* It changes the invite code, so nobody can sign up with the old one after it. */
+    {
+      name: "last",
+      testMatch: LAST,
+      dependencies: ["phone", "desktop"],
+      use: { ...devices["Desktop Chrome"] },
     },
   ],
   webServer: {
-    command: `rm -rf ${FOLDER} ${FOLDER}.lock && npm run demo:seed && npm run start -- -p ${PORT}`,
+    command: `rm -rf ${FOLDER} ${FOLDER}.lock && npm run demo:seed && npm run start -- -p ${PORT} -H 127.0.0.1`,
     url: `http://localhost:${PORT}/login`,
     /* It is 9:41 am on Wednesday 17 June 2026 in Dubai when the server starts. */
     env: { LOCAL_DATABASE: FOLDER, TEST_NOW: "2026-06-17T05:41:00Z" },

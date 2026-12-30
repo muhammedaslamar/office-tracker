@@ -3,8 +3,8 @@ import { type Change, reverseOf } from "@/application/change";
 import type { Clock, Member, Members } from "@/application/ports";
 import { addDays, firstDayOf, type IsoDate, lastDayOf, monthOf } from "@/domain/calendar-date";
 import type { Entry } from "@/domain/day";
-import { minutesOn, toInstant, toLocal } from "@/domain/local-time";
-import { findWorkDate } from "@/domain/work-date";
+import { minutesOn, toInstant } from "@/domain/local-time";
+import { workDateAt } from "@/domain/work-date";
 import type { Database, Transaction } from "./connect";
 import { attendance, lastChange, limitVersion, shiftVersion, specialDay, user } from "./schema";
 
@@ -40,7 +40,7 @@ export function createMembers(db: Database, clock: Clock): Members {
       db.transaction(async (tx) => {
         const member = await lockMember(tx, id);
         if (!member) return { problem: "This account was not found." };
-        const now = findWorkDate(member, toLocal(clock.now(), member.timeZone));
+        const now = workDateAt(member, clock.now());
         const outcome = decide(member, now);
         if (outcome.problem !== undefined) return { problem: outcome.problem };
         await save(tx, member, outcome.change);

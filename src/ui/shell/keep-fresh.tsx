@@ -7,7 +7,14 @@ import { renewLogin } from "@/app/actions/account";
 const OLD_AFTER = 60_000;
 
 /** Loads the data again when someone comes back to the app, and keeps the login alive while it is used. */
-export function KeepFresh({ isRenewalDue }: { isRenewalDue: boolean }) {
+export function KeepFresh({
+  isRenewalDue,
+  every,
+}: {
+  isRenewalDue: boolean;
+  /** Milliseconds between two updates of a page that shows other people. */
+  every?: number;
+}) {
   const router = useRouter();
 
   useEffect(() => {
@@ -23,6 +30,14 @@ export function KeepFresh({ isRenewalDue }: { isRenewalDue: boolean }) {
     document.addEventListener("visibilitychange", onChange);
     return () => document.removeEventListener("visibilitychange", onChange);
   }, [router]);
+
+  useEffect(() => {
+    if (!every) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, every);
+    return () => clearInterval(timer);
+  }, [router, every]);
 
   return null;
 }

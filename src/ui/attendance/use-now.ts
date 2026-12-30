@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Now, Person } from "@/domain/day";
-import { toLocal } from "@/domain/local-time";
-import { findWorkDate } from "@/domain/work-date";
+import { workDateAt } from "@/domain/work-date";
 
 const CHECK_EVERY = 2_000;
 const toMinute = (time: number) => Math.floor(time / 60_000) * 60_000;
@@ -24,5 +23,5 @@ export function useServerTime(serverTime: number): number {
 /** The current work date of the person, and the minutes on it. */
 export function useNow(person: Person & { timeZone: string }, serverTime: number): Now {
   const time = useServerTime(serverTime);
-  return findWorkDate(person, toLocal(new Date(time), person.timeZone));
+  return workDateAt(person, new Date(time));
 }

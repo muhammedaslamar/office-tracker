@@ -12,11 +12,11 @@ export function createSessions(auth: Auth, readHeaders: () => Promise<Headers>):
         query: { disableRefresh: true },
       });
       if (!found?.user.isActive) return null;
-      const { id, name, username, role, mustChangePassword, isSetUp } = found.user;
+      const { id, name, username, role, mustChangePassword, isSetUp, timeZone } = found.user;
       const secondsLeft = (new Date(found.session.expiresAt).getTime() - Date.now()) / 1000;
       const isRenewalDue = secondsLeft < (LOGIN_DAYS - 1) * DAY;
-      const user = { id, name, username, role, mustChangePassword, isSetUp, isRenewalDue };
-      return user as CurrentUser;
+      const user = { id, name, username, role, mustChangePassword, isSetUp, timeZone };
+      return { ...user, isRenewalDue } as CurrentUser;
     },
 
     async logIn(username, password) {

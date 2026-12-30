@@ -46,6 +46,7 @@ export interface CurrentUser {
   role: Role;
   mustChangePassword: boolean;
   isSetUp: boolean;
+  timeZone: string;
   /** The login was not made longer for a day or more. */
   isRenewalDue: boolean;
 }
@@ -85,12 +86,28 @@ export interface AccountStore {
   /** A disabled account is logged out everywhere. */
   setActive(id: string, isActive: boolean): Promise<void>;
   remove(id: string): Promise<void>;
+  list(): Promise<AccountRow[]>;
   hasAdmin(): Promise<boolean>;
   inviteCode(): Promise<string | null>;
   setInviteCode(code: string): Promise<void>;
   log(adminId: string, action: string, username?: string): Promise<void>;
   /** Saves everything in `work` together, or nothing. */
   together<T>(work: (store: AccountStore) => Promise<T>): Promise<T>;
+}
+
+/** An account as the admin sees it. */
+export interface AccountRow {
+  id: string;
+  name: string;
+  username: string;
+  role: Role;
+  isActive: boolean;
+  joined: IsoDate;
+  timeZone: string;
+  /** The moment of the newest punch, or null. */
+  lastPunch: Date | null;
+  /** Days with punch times or leave. */
+  records: number;
 }
 
 /** Logins on phones and computers, kept with a cookie. */

@@ -1,5 +1,6 @@
+import { RECORD_STATUSES } from "./admin-people";
 import { z } from "zod";
-import { daysApart, isIsoDate } from "@/domain/calendar-date";
+import { daysApart, isIsoDate, isIsoMonth } from "@/domain/calendar-date";
 import { isTimeZone, MINUTES_IN_DAY } from "@/domain/local-time";
 import { MAX_LIMIT } from "@/domain/schedule";
 
@@ -117,6 +118,25 @@ export const rangeInput = z
     path: ["to"],
     message: "Choose other dates.",
   });
+
+/* What an admin asks for */
+export const idInput = z.string().min(1).max(100);
+export const monthInput = z.string().refine(isIsoMonth);
+const query = z.string().max(100);
+export const recordFiltersInput = z.object({
+  person: idInput,
+  status: z.enum(RECORD_STATUSES.map(([key]) => key)),
+  query,
+  isLateOnly: z.boolean(),
+});
+export const adminFileInput = z.union([
+  z
+    .object({ report: z.literal("attendance") })
+    .and(rangeInput)
+    .and(recordFiltersInput),
+  z.object({ report: z.literal("person"), id: idInput }).and(rangeInput),
+  z.object({ report: z.literal("summary"), month: monthInput, query }),
+]);
 
 export type FieldErrors = Record<string, string>;
 

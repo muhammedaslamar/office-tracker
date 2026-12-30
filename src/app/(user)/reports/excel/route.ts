@@ -2,8 +2,7 @@ import type { NextRequest } from "next/server";
 import { rangeInput } from "@/application/input";
 import { personWorkbook } from "@/application/workbook";
 import { services } from "@/composition";
-import { toLocal } from "@/domain/local-time";
-import { findWorkDate } from "@/domain/work-date";
+import { workDateAt } from "@/domain/work-date";
 import { requireUser } from "../../../session";
 import { excelResponse } from "../../../excel-response";
 
@@ -15,6 +14,6 @@ export async function GET(request: NextRequest): Promise<Response> {
   const { members, clock } = await services();
   const me = await members.find(user.id);
   if (!me) return new Response("This account was not found.", { status: 404 });
-  const now = findWorkDate(me, toLocal(clock.now(), me.timeZone));
+  const now = workDateAt(me, clock.now());
   return excelResponse(personWorkbook(me, range.data, now, "Office Tracker"));
 }

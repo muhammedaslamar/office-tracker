@@ -3,7 +3,7 @@ import { createAccounts } from "@/application/accounts";
 import type { CurrentUser, Sessions } from "@/application/ports";
 import { createUserAdmin } from "@/application/user-admin";
 import { createAttempts } from "../database/attempts";
-import { account, adminLog, recoveryCode, session, user } from "../database/schema";
+import { account, adminLog, attendance, recoveryCode, session, user } from "../database/schema";
 import { createTestDatabase } from "../testing";
 import { secrets } from "./secrets";
 import { eq } from "drizzle-orm";
@@ -245,6 +245,20 @@ describe("admin actions", () => {
     expect((await admin.resetPassword(boss, id)).problem).toBeTruthy();
     expect((await admin.setActive(boss, id, false)).problem).toBeTruthy();
     expect((await admin.remove(boss, id, "the.admin")).problem).toBeTruthy();
+  });
+
+  it("start from a list with the newest punch of each person", async () => {
+    const { id } = await join("in.list");
+    const punchIn = new Date("2026-06-16T18:00:00Z");
+    const punchOut = new Date("2026-06-17T02:00:00Z");
+    await test.db.insert(attendance).values([
+      { userId: id, date: "2026-06-16", punchIn, punchOut },
+      { userId: id, date: "2026-06-18", leave: "full" },
+    ]);
+    const { id: newId } = await join("never.in");
+    const list = await test.accounts.list();
+    expect(list.find((row) => row.id === id)).toMatchObject({ lastPunch: punchOut, records: 2 });
+    expect(list.find((row) => row.id === newId)).toMatchObject({ lastPunch: null, records: 0 });
   });
 
   it("work only for an admin", async () => {

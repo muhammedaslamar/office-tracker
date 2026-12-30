@@ -1,6 +1,6 @@
 import { addDays, type IsoDate } from "./calendar-date";
 import type { Now, Person } from "./day";
-import { type LocalMoment, type Minutes, MINUTES_IN_DAY } from "./local-time";
+import { type LocalMoment, type Minutes, MINUTES_IN_DAY, toLocal } from "./local-time";
 import { openUntil } from "./punch-times";
 import { shiftOn } from "./schedule";
 
@@ -23,6 +23,10 @@ export function findWorkDate(person: Person, { date, minutes }: LocalMoment): No
 
   return { today: date, minutes };
 }
+
+/** The work date of a person at a moment, on the clock of their own time zone. */
+export const workDateAt = (person: Person & { timeZone: string }, time: Date): Now =>
+  findWorkDate(person, toLocal(time, person.timeZone));
 
 /** The shift of this date is still running, or its punch-out is still expected. */
 function isOnDay(person: Person, date: IsoDate, minutes: Minutes): boolean {

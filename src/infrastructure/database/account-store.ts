@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import type { AccountStore } from "@/application/ports";
 import { monthOf } from "@/domain/calendar-date";
 import { DEFAULT_LIMIT, DEFAULT_WEEK } from "@/domain/schedule";
@@ -6,6 +6,7 @@ import type { Database, Transaction } from "./connect";
 import {
   account,
   adminLog,
+  attendance,
   inviteCode,
   limitVersion,
   recoveryCode,
@@ -138,6 +139,27 @@ export function createAccountStore(db: Database | Transaction): AccountStore {
 
     async remove(id) {
       await db.delete(user).where(eq(user.id, id));
+    },
+
+    async list() {
+      const { id, name, username, role, isActive, joined, timeZone } = user;
+      const newest = sql<
+        string | null
+      >`max(greatest(${attendance.punchIn}, ${attendance.punchOut}))`;
+      const rows = await db
+        .select({
+          ...{ id, name, username, role, isActive, joined, timeZone },
+          lastPunch: newest,
+          records: count(attendance.userId),
+        })
+        .from(user)
+        .leftJoin(attendance, eq(attendance.userId, user.id))
+        .groupBy(user.id)
+        .orderBy(asc(user.name));
+      return rows.map((row) => ({
+        ...row,
+        lastPunch: row.lastPunch ? new Date(row.lastPunch) : null,
+      }));
     },
 
     async hasAdmin() {
