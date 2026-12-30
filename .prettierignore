@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+coverage
+.data
+package-lock.json
+playwright-report
+test-results
+AGENTS.md
+.claude
