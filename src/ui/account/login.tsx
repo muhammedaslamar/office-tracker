@@ -5,12 +5,14 @@ import { WRONG_LOGIN } from "@/application/messages";
 import { logIn } from "@/app/actions/account";
 import { Button } from "../parts/button";
 import { Field, PasswordField } from "../parts/field";
+import { useCleanDocument } from "../parts/private-pages";
 import { Icon } from "../parts/icon";
 import { useForm } from "../parts/use-form";
 import { AccountPage } from "./account-page";
 import { FormError } from "./form-error";
 
 export function Login({ hasNewPassword }: { hasNewPassword: boolean }) {
+  useCleanDocument();
   const { errors, isBusy, formProps } = useForm(logIn);
   const isWrong = errors.form === WRONG_LOGIN;
   const mark = isWrong ? { "aria-invalid": true, className: "input is-wrong" } : {};

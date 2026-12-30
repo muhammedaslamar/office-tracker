@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { DEMO_PASSWORD } from "../scripts/demo-people";
 import { expect, finishSetup, join, logIn, newUsername, signUp, test } from "./app";
 
@@ -116,4 +117,58 @@ test("first setup checks the hours", async ({ page }) => {
   await expect(page.getByText("Ends next day")).toBeVisible();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page).toHaveURL("/");
+});
+
+/** Tries again while the login page loads as a new document. */
+const expectNoTrace = (page: Page, name: string) =>
+  expect(async () => expect((await page.content()).includes(name)).toBe(false)).toPass({
+    timeout: 5000,
+  });
+
+test("after a log out nothing of the person before stays in the tab", async ({
+  page,
+  isMobile,
+}) => {
+  const isClean = async (name: string) => {
+    await expect(page).toHaveURL("/login");
+    await expectNoTrace(page, name);
+    await expect(page.getByLabel("Username")).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL("/login");
+    await expect(page.getByLabel("Username")).toBeVisible();
+    await expectNoTrace(page, name);
+  };
+
+  await logIn(page, "sample.admin");
+  await expect(page).toHaveURL("/");
+  await page.goto("/admin");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Users" }).click();
+  await expect(page.getByText("Theo Vance").first()).toBeVisible();
+  if (isMobile) {
+    await page.getByRole("link", { name: "My attendance" }).filter({ visible: true }).click();
+    await page.getByRole("link", { name: "Settings" }).filter({ visible: true }).click();
+    await page.getByRole("main").getByRole("button", { name: "Log out" }).click();
+  } else await page.getByRole("button", { name: "Log out" }).filter({ visible: true }).click();
+  await isClean("Theo Vance");
+
+  const name = "Gone Afterwards";
+  await join(page, name);
+  await page.getByRole("link", { name: "Settings" }).filter({ visible: true }).click();
+  await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Log out" }).click();
+  await isClean(name);
+});
+
+test("the tab is also clean when the login ended in another tab", async ({ page }) => {
+  await logIn(page, "sample.admin");
+  await expect(page).toHaveURL("/");
+  await page.goto("/admin/users");
+  await expect(page.getByText("Theo Vance").first()).toBeVisible();
+  await page.context().clearCookies();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Summary" })
+    .click();
+  await expect(page).toHaveURL("/login");
+  await expectNoTrace(page, "Theo Vance");
 });

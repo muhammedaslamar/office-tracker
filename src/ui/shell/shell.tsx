@@ -7,6 +7,7 @@ import { logOut } from "@/app/actions/account";
 import { Brand } from "../parts/brand";
 import { IconButton } from "../parts/button";
 import { Icon, type IconName } from "../parts/icon";
+import { usePrivatePage } from "../parts/private-pages";
 import { Avatar } from "../parts/status";
 
 type Area = "user" | "admin";
@@ -51,6 +52,7 @@ export function Shell({
   isAdmin?: boolean;
   children: ReactNode;
 }) {
+  usePrivatePage();
   const pathname = usePathname();
   const isCurrent = (href: string) =>
     pathname === href || (href.split("/").length > 2 && pathname.startsWith(`${href}/`));

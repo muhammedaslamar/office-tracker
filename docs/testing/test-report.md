@@ -10,7 +10,7 @@ times are made up.
 | Format, lint, types, production build                                                        | Pass                                                                                                         |
 | Rules, actions, database and login (`npm test`)                                              | 154 tests pass                                                                                               |
 | Database and login tests on PostgreSQL 16                                                    | 37 tests passed on a second, clean computer                                                                  |
-| Real browser (`npm run e2e`), phone and desktop                                              | 77 tests pass, 2 are skipped: one is only for a keyboard, one only for a phone                               |
+| Real browser (`npm run e2e`), phone and desktop                                              | 81 tests pass, 2 are skipped: one is only for a keyboard, one only for a phone                               |
 | Accessibility (axe) on every page and sheet                                                  | No problem found                                                                                             |
 | Firefox 162, desktop and phone width                                                         | The 15 main steps work, done by a script on the clean computer                                               |
 | Engine of Safari (WebKitGTK 2.52), phone width                                               | The same 15 steps work                                                                                       |
