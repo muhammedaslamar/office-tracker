@@ -11,8 +11,7 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "design:build": "node docs/design/source/build.mjs && prettier --write --log-level warn docs/design",
-    "design:check": "node docs/design/source/screenshots.mjs"
+    "design:check": "node docs/design/tools/check.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

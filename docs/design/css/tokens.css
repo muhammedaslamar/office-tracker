@@ -1,0 +1,120 @@
+/* Design tokens. Names say what a value is for, so a dark theme can replace the values later.
+   Raw colours and sizes belong in this file only. */
+@font-face {
+  font-family: "Geist";
+  src: url("../fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --canvas: #f4f5f8;
+  --surface: #ffffff;
+  --surface-sunken: #f8f9fb;
+  --surface-hover: #f3f5f9;
+  --surface-inverse: #1b2130;
+  --scrim: rgb(20 25 38 / 0.28);
+
+  /* Lines */
+  --line: #e4e7ee;
+  --line-strong: #c9cfdb;
+  --line-field: #8892a4;
+  --track: #e2e6ee;
+
+  /* Text */
+  --text: #151a26;
+  --text-2: #475063;
+  --text-3: #596376;
+  --text-on-brand: #ffffff;
+  --text-on-inverse: #ffffff;
+  --link-on-inverse: #b4c4ff;
+
+  /* Brand: main action, selection and progress only */
+  --brand: #2a4bd0;
+  --brand-hover: #2340b5;
+  --brand-press: #1c3494;
+  --brand-soft: #edf0fd;
+
+  /* Status: a dot, an icon, a thin bar or a word. Never a large area. */
+  --ok: #1b8553;
+  --late: #d17d00;
+  --late-text: #8c5000;
+  --late-soft: #fdf4e4;
+  --problem: #cb2f2f;
+  --problem-text: #b02323;
+  --problem-hover: #9c1d1d;
+  --problem-soft: #fdf0f0;
+  --idle: #808a9c;
+
+  /* Avatars */
+  --avatar: #e8ebf2;
+  --avatar-text: #3c465a;
+
+  /* Type */
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-11: 0.6875rem;
+  --text-12: 0.75rem;
+  --text-13: 0.8125rem;
+  --text-14: 0.875rem;
+  --text-15: 0.9375rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-24: 1.5rem;
+  --text-48: 3rem;
+  --regular: 400;
+  --medium: 500;
+  --semibold: 600;
+
+  /* Space: 4 px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Control heights: touch on phones, compact on computers */
+  --control: 44px;
+  --control-large: 52px;
+  --control-small: 32px;
+
+  /* Corners */
+  --radius-small: 6px;
+  --radius: 8px;
+  --radius-large: 12px;
+  --radius-full: 999px;
+
+  /* Shadows: only for things that float */
+  --shadow-control: 0 1px 2px rgb(21 26 38 / 0.08);
+  --shadow-float: 0 12px 32px -8px rgb(21 26 38 / 0.24), 0 2px 6px rgb(21 26 38 / 0.08);
+
+  /* Icons: Lucide */
+  --icon: 20px;
+  --icon-small: 16px;
+  --icon-line: 1.75;
+
+  /* Motion */
+  --fast: 150ms;
+  --normal: 220ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Layout */
+  --side: 232px;
+  --rail: 80px;
+  --tabbar: 64px;
+  --preview-bar: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0ms;
+    --normal: 0ms;
+  }
+}

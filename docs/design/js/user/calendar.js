@@ -1,0 +1,331 @@
+/* Calendar, and the day editor used by Home, Calendar and Reports (a sheet, or the side panel on computers). */
+(() => {
+  const { ui, rules } = OT;
+  const tools = OT.userTools;
+  const wide = matchMedia("(min-width: 1024px)");
+  const LEAVE_OPTIONS = [
+    ["none", "No leave"],
+    ["full", "Full day"],
+    ["first", "First half"],
+    ["second", "Second half"],
+  ];
+
+  /* One day as a small button: number, then a word or a tick. Narrow cells use the short word. */
+  function cellWords(day) {
+    const half = { first: "First-half leave", second: "Second-half leave" };
+    const words = {
+      cut: ["Cut", "Half-day cut"],
+      missing: ["Fix", day.in == null ? "No punches" : "No punch-out"],
+      late: [`${day.late} min`, `${day.late} min late`],
+      leave: day.leave === "full" ? ["Leave", "Leave"] : ["½ leave", half[day.leave]],
+      off: ["Off", "Week off"],
+      holiday: ["Holiday", "Holiday"],
+      "not-in": ["Not in", "Not punched in"],
+    };
+    return words[day.status] ?? ["", ""];
+  }
+  function cell(day, { action, selected = false, withName = false }) {
+    const isToday = day.iso === OT.user.clock.today;
+    const [short, long] = cellWords(day);
+    const word =
+      day.status === "ontime"
+        ? `${ui.icon("check", true)}<span class="day__long">On time</span>`
+        : `<span class="day__short">${short}</span><span class="day__long">${long}</span>`;
+    const label = [
+      rules.date(day.iso, { long: true }),
+      isToday && "today",
+      selected && "selected",
+      day.label,
+      day.status === "cut" && `${day.late} min late`,
+      day.edited && "edited later",
+    ];
+    return `<button type="button" class="day day--${day.status}${selected ? " is-selected" : ""}"${isToday ? ' aria-current="date"' : ""}${ui.attributes(action, { iso: day.iso })}><span class="sr-only">${label.filter(Boolean).join(", ")}</span>${withName ? `<span class="day__name" aria-hidden="true">${rules.date(day.iso).slice(0, 3)}</span>` : ""}<span class="day__number" aria-hidden="true">${Number(day.iso.slice(8))}${day.edited ? `<span class="day__edited">${ui.icon("pencil", true)}</span>` : ""}</span><span class="day__word" aria-hidden="true">${word}</span></button>`;
+  }
+
+  /* Day editor. draft holds what is typed, as strings from the inputs. */
+  let draft = null;
+  const entryOf = (iso) => OT.user.me.entries[iso] ?? {};
+  const makeDraft = (iso) => {
+    const entry = entryOf(iso);
+    return {
+      iso,
+      source: JSON.stringify(entry),
+      in: rules.toInput(entry.in),
+      out: rules.toInput(entry.out),
+      leave: entry.leave ?? "none",
+    };
+  };
+  const isChanged = () =>
+    ["in", "out", "leave"].some((key) => draft[key] !== makeDraft(draft.iso)[key]);
+
+  /** Typed times as minutes after midnight on the work date. Night shifts can pass midnight. */
+  function readTimes(shift) {
+    const night = shift && shift.end >= 1440;
+    let start = rules.fromInput(draft.in);
+    let end = rules.fromInput(draft.out);
+    if (night && start != null && start < shift.start - 720) start += 1440;
+    if (night && start != null && end != null && end <= start) end += 1440;
+    return { in: start, out: end };
+  }
+
+  function readDraft() {
+    const shift = rules.shiftOf(OT.user.me, draft.iso);
+    const leave = draft.leave === "none" ? {} : { leave: draft.leave };
+    if (draft.leave === "full") return { entry: leave, errors: {} };
+    const times = readTimes(shift);
+    const errors = {};
+    const { today, now } = OT.user.clock;
+    const isLater = (minutes) => draft.iso === today && minutes != null && minutes > now;
+    if (times.in == null && times.out != null) errors["day-in"] = "Add the punch-in time first.";
+    else if (isLater(times.in)) errors["day-in"] = `It is only ${rules.time(now)} now.`;
+    if (times.in != null && times.out != null && times.out <= times.in)
+      errors["day-out"] = `Must be after ${rules.time(times.in)}.`;
+    else if (isLater(times.out)) errors["day-out"] = `It is only ${rules.time(now)} now.`;
+    const entry = { ...leave };
+    if (times.in != null) entry.in = times.in;
+    if (times.out != null) entry.out = times.out;
+    return { entry, errors };
+  }
+
+  /** The day and its month as they would be after saving. */
+  function preview() {
+    const { entry, errors } = readDraft();
+    const person = structuredClone(OT.user.me);
+    if (isChanged() && !Object.keys(errors).length)
+      person.entries[draft.iso] = { ...entry, edited: entryOf(draft.iso).edited };
+    const summary = tools.month(rules.monthOf(draft.iso), person);
+    return {
+      day: summary.days.find((day) => day.iso === draft.iso),
+      cut: summary.cuts.find((cut) => cut.iso === draft.iso),
+      errors,
+    };
+  }
+
+  const summaryLine = (day) =>
+    `<p class="day-summary">${ui.status(day)}${day.status === "cut" ? `<span>, ${day.late} min late</span>` : ""}${day.edited ? `<span class="muted">, edited ${rules.shortDate(day.edited)}</span>` : ""}</p>`;
+
+  /** Days that take no input explain themselves in one line. */
+  function closedText(day) {
+    const { me, clock } = OT.user;
+    const special = me.special[day.iso];
+    if (day.iso < me.joined) return `You joined on ${rules.shortDate(me.joined)}.`;
+    if (special?.weekOff) return "Marked as a week off in Settings.";
+    if (special?.holiday) return `${ui.escape(special.holiday)}. No punches needed.`;
+    if (day.iso > clock.today && !day.shift) return "No punches needed.";
+    return "";
+  }
+
+  const live = (day, cut) =>
+    `${summaryLine(day)}${day.shift && day.leave !== "full" ? ui.shiftLine(day, day.iso === OT.user.clock.today && day.in != null ? OT.user.clock.now : undefined) : ""}${cut ? ui.cutReason(cut) : ""}`;
+
+  function notes(day) {
+    const next = day.out > 1440 ? "Next day. " : "";
+    return {
+      in: day.in == null || !day.shift ? "" : day.late ? `${day.late} min late` : "On time",
+      out:
+        day.out == null || !day.shift
+          ? ""
+          : next + (day.early ? `Left ${day.early} min early` : "Did not leave early"),
+    };
+  }
+
+  function editorHtml() {
+    const { day, cut } = preview();
+    const closed = closedText(day);
+    if (closed) return `${summaryLine(day)}<p>${closed}</p>`;
+    const isFuture = day.iso > OT.user.clock.today;
+    const note = notes(day);
+    const times =
+      isFuture || draft.leave === "full"
+        ? ""
+        : `<div class="day-times">${ui.field("day-in", "Punch in", { type: "time", value: draft.in, hint: note.in || " ", attrs: 'data-action="calendar-day-time" data-key="in"' })}${ui.field("day-out", "Punch out", { type: "time", value: draft.out, hint: note.out || " ", attrs: 'data-action="calendar-day-time" data-key="out"' })}</div>`;
+    const removed =
+      draft.leave === "full" && entryOf(day.iso).in != null ? " The punch times are removed." : "";
+    const effect =
+      draft.leave === "none"
+        ? ""
+        : `<p class="effect">${OT.leaveEffect(draft.leave, day.shift)}${removed}</p>`;
+    const leave = day.shift
+      ? `<div class="field"><span class="field__label">Leave</span><div class="day-leave">${ui.segmented("Leave", LEAVE_OPTIONS, draft.leave, "calendar-day-leave", { wide: true })}</div>${effect}</div>`
+      : "";
+    const { in: start, out, leave: saved } = entryOf(day.iso);
+    const clear =
+      start != null || out != null || saved
+        ? ui.button("Clear this day", { kind: "text", action: "calendar-day-clear" })
+        : "";
+    return `<div id="day-live" class="stack">${live(day, cut)}</div>${times}${leave}<div class="day-foot">${ui.button("Save", { kind: "primary", large: true, action: "calendar-day-save" })}${clear}</div>`;
+  }
+
+  const editorBox = () => document.querySelector("[data-day-editor]");
+  function refresh({ redraw = false } = {}) {
+    const box = editorBox();
+    if (redraw) {
+      const value = document.activeElement?.dataset?.value;
+      box.innerHTML = editorHtml();
+      if (value)
+        box.querySelector(`[data-action="calendar-day-leave"][data-value="${value}"]`)?.focus();
+    }
+    const save = box.querySelector('[data-action="calendar-day-save"]');
+    if (!save) return;
+    const { day, cut, errors } = preview();
+    if (!redraw) document.getElementById("day-live").innerHTML = live(day, cut);
+    const note = notes(day);
+    for (const key of ["in", "out"]) {
+      const hint = document.getElementById(`day-${key}-hint`);
+      if (hint) hint.textContent = note[key];
+    }
+    tools.showErrors(box, errors, { focus: false });
+    save.disabled = !isChanged() || Object.keys(errors).length > 0;
+  }
+
+  const editorShell = () => `<div class="stack" data-day-editor>${editorHtml()}</div>`;
+  function open(iso, field) {
+    draft = makeDraft(iso);
+    ui.openSheet({
+      title: rules.date(iso, { long: true }),
+      body: editorShell(),
+      onClose: () => {
+        if (!editorBox()) draft = null;
+      },
+    });
+    refresh();
+    if (field) document.getElementById(`day-${field}`)?.focus();
+  }
+  OT.dayEditor = { open, cell };
+
+  /* Calendar page */
+  const view = { month: null, selected: null };
+  const currentMonth = () => rules.monthOf(OT.user.clock.today);
+  const shownMonth = () => view.month ?? currentMonth();
+
+  function selectedDay(month) {
+    if (view.selected && rules.monthOf(view.selected) === month) return view.selected;
+    if (month === currentMonth()) return OT.user.clock.today;
+    const first = `${month}-01`;
+    return first < OT.user.me.joined ? OT.user.me.joined : first;
+  }
+
+  function keyItems(days) {
+    const has = (status) => days.some((day) => day.status === status);
+    /* Wide cells spell out everything except the edited mark. */
+    const items = [
+      [has("ontime"), `${ui.icon("check", true)}On time`, true],
+      [has("late"), '<span class="late-text">4 min</span>Minutes late', true],
+      [has("missing"), '<span class="problem-text">Fix</span>Punch missing', true],
+      [has("cut"), '<span class="problem-text">Cut</span>Half-day salary cut', true],
+      [days.some((day) => day.edited), `${ui.icon("pencil", true)}Edited later`, false],
+    ];
+    return items.filter(([isShown]) => isShown);
+  }
+
+  function monthLine(summary) {
+    const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+    if (summary.month > currentMonth()) return "You can mark leave ahead of time.";
+    return [
+      `${summary.used} of ${summary.limit} late minutes used`,
+      plural(summary.leaveDays, "leave day"),
+      summary.cuts.length && plural(summary.cuts.length, "half-day cut"),
+    ]
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  function grid(summary, selected) {
+    const first = `${summary.month}-01`;
+    const offset =
+      ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].indexOf(rules.weekday(first)) + 1;
+    const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+      .map((name) => `<span>${name}</span>`)
+      .join("");
+    const days = summary.days
+      .map((day) => cell(day, { action: "calendar-open", selected: day.iso === selected }))
+      .join("");
+    const key = keyItems(summary.days);
+    return `<section class="card calendar__month" aria-label="Days"><div class="calendar__names" aria-hidden="true">${names}</div><div class="calendar__grid" style="--offset:${offset}">${days}</div>${key.length ? `<ul class="calendar__key" aria-label="What the marks mean">${key.map(([, text, isShort]) => `<li${isShort ? ' class="is-short"' : ""}>${text}</li>`).join("")}</ul>` : ""}</section>`;
+  }
+
+  function panel(iso) {
+    if (draft?.iso !== iso || draft.source !== JSON.stringify(entryOf(iso))) draft = makeDraft(iso);
+    return `<section class="card card__body calendar__panel" aria-labelledby="panel-title"><h2 id="panel-title">${rules.date(iso, { long: true })}</h2>${editorShell()}</section>`;
+  }
+
+  function render() {
+    const month = shownMonth();
+    const summary = tools.month(month);
+    const joined = rules.monthOf(OT.user.me.joined);
+    const isEmpty = month < joined;
+    const selected = wide.matches && !isEmpty ? selectedDay(month) : null;
+    const today = month === currentMonth() ? "" : ui.button("Today", { action: "calendar-today" });
+    const head = `<header class="page-head calendar-head"><h1 aria-live="polite">${rules.monthName(month)}</h1><div class="calendar__move">${today}${ui.iconButton("chevron-left", "Previous month", { action: "calendar-move", data: { step: -1 } })}${ui.iconButton("chevron-right", "Next month", { action: "calendar-move", data: { step: 1 } })}</div>${isEmpty ? "" : `<p>${monthLine(summary)}</p>`}</header>`;
+    const content = isEmpty
+      ? `<div class="card">${ui.empty("calendar", `No days in ${rules.monthName(month)}`, `You joined on ${rules.shortDate(OT.user.me.joined)}. Your attendance starts there.`, ui.button(`Go to ${rules.monthName(joined)}`, { action: "calendar-first" }))}</div>`
+      : `<div class="calendar">${grid(summary, selected)}${selected ? panel(selected) : ""}</div>`;
+    return `<div class="user-page">${head}${content}</div>`;
+  }
+  OT.views["app-calendar"] = {
+    area: "user",
+    nav: "app-calendar",
+    render,
+    after: () => editorBox() && !document.querySelector("dialog.sheet") && refresh(),
+  };
+
+  function show(month, selected = null) {
+    Object.assign(view, { month, selected });
+    draft = null;
+    OT.render();
+  }
+
+  Object.assign(OT.actions, {
+    "calendar-move": (element) => show(rules.addMonths(shownMonth(), Number(element.dataset.step))),
+    "calendar-today": () => show(null),
+    "calendar-first": () => show(rules.monthOf(OT.user.me.joined)),
+    "calendar-open": (element) => {
+      if (!wide.matches) return open(element.dataset.iso);
+      show(shownMonth(), element.dataset.iso);
+    },
+    "calendar-day-time": (element) => {
+      draft[element.dataset.key] = element.value;
+      refresh();
+    },
+    "calendar-day-leave": (element) => {
+      draft.leave = element.dataset.value;
+      refresh({ redraw: true });
+    },
+    "calendar-day-save": () => {
+      const { iso } = draft;
+      const { entry } = readDraft();
+      tools.change(`${rules.date(iso)} saved`, (me) => tools.setEntry(me, iso, entry));
+    },
+    "calendar-day-clear": () => {
+      const { iso } = draft;
+      tools.change(`${rules.date(iso)} cleared`, (me) => tools.setEntry(me, iso, {}));
+    },
+  });
+
+  addEventListener("hashchange", () => {
+    if (location.hash !== "#app-calendar") Object.assign(view, { month: null, selected: null });
+  });
+  wide.addEventListener("change", () => {
+    if (location.hash !== "#app-calendar") return;
+    ui.closeSheet();
+    OT.render();
+  });
+
+  const scene = (name, title, size, { month = null, day = null, sheet = false } = {}) => {
+    OT.scenes[name] = {
+      title,
+      area: "user",
+      size,
+      open(showView) {
+        OT.setSampleDay("after");
+        Object.assign(view, { month, selected: day });
+        draft = null;
+        showView("app-calendar");
+        if (sheet && !wide.matches) open(day);
+      },
+    };
+  };
+  scene("calendar", "Calendar", "phone");
+  scene("day-details", "Day details", "phone", { day: "2026-06-12", sheet: true });
+  scene("calendar-desktop", "Calendar", "desktop", { day: "2026-06-12" });
+})();

@@ -38,13 +38,10 @@ The same checks run on GitHub for every push.
 
 ## Design
 
-Open [docs/design/index.html](docs/design/index.html) in a browser to see every screen. All names
-and times in it are made up.
+Open [docs/design/index.html](docs/design/index.html) in a browser to try the clickable prototype. All names
+and times in it are made up. The design rules are in [docs/design/README.md](docs/design/README.md).
 
-| Command                | What it does                                                      |
-| ---------------------- | ----------------------------------------------------------------- |
-| `npm run design:build` | Builds the static screens                                         |
-| `npm run design:check` | Takes screenshots, checks layout and accessibility (needs Chrome) |
+`npm run design:check` tests the prototype at five screen widths. It needs Chrome.
 
 ## Decisions
 
