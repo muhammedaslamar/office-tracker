@@ -789,6 +789,14 @@ a.person:hover {
   box-shadow: var(--shadow-float);
   color: var(--text);
 }
+@supports not selector(:popover-open) {
+  .menu {
+    z-index: 30;
+  }
+  .menu:not([data-open]) {
+    display: none;
+  }
+}
 .menu button {
   display: flex;
   width: 100%;

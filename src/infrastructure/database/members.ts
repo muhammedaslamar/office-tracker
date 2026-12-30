@@ -3,6 +3,7 @@ import { type Change, reverseOf } from "@/application/change";
 import type { Clock, Member, Members } from "@/application/ports";
 import { addDays, firstDayOf, type IsoDate, lastDayOf, monthOf } from "@/domain/calendar-date";
 import type { Entry } from "@/domain/day";
+import { groupBy } from "@/domain/group-by";
 import { minutesOn, toInstant, toLocal } from "@/domain/local-time";
 import { workDateAt } from "@/domain/work-date";
 import type { Database, Transaction } from "./connect";
@@ -125,7 +126,7 @@ async function loadMembers(
 }
 
 function byUser<T extends { userId: string }>(rows: T[]): (id: string) => T[] {
-  const groups = Map.groupBy(rows, (row) => row.userId);
+  const groups = groupBy(rows, (row) => row.userId);
   return (id) => groups.get(id) ?? [];
 }
 

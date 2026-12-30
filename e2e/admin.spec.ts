@@ -244,3 +244,39 @@ test("an admin account is protected in the list", async ({ page }) => {
   await page.getByRole("button", { name: "More for Sample Admin" }).click();
   await expect(page.getByRole("menuitem")).toHaveCount(1);
 });
+
+test("menus and reports work on a phone with iOS 16.4", async ({ page }) => {
+  /* Chrome plays the older browser: it forgets popovers and Map.groupBy, in the scripts and in the styles. */
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+    Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
+    Reflect.deleteProperty(Map, "groupBy");
+  });
+  await page.route("**/*.css", async (route) => {
+    const response = await route.fetch();
+    const styles = (await response.text()).replace(
+      /@supports not selector\(:popover-open\)/,
+      "@media all",
+    );
+    await route.fulfill({ response, body: `${styles}.menu[data-open]{display:block}` });
+  });
+  await openAdmin(page, "/admin/users");
+  const more = row(page, "Theo Vance").getByRole("button", { name: "More for Theo Vance" });
+  const reset = page.getByRole("menuitem", { name: "Reset password" });
+  await expect(reset).toBeHidden();
+  await more.click();
+  await expect(reset).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(reset).toBeHidden();
+  await expect(more).toBeFocused();
+  await more.click();
+  await page.getByRole("heading", { name: "Users", exact: true }).click();
+  await expect(reset).toBeHidden();
+  await more.click();
+  await reset.click();
+  await expect(page.getByRole("dialog", { name: "Reset password for Theo Vance" })).toBeVisible();
+
+  await page.goto("/reports");
+  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
+  await expect(page.getByText("1 June to 7 June").filter({ visible: true }).first()).toBeVisible();
+});

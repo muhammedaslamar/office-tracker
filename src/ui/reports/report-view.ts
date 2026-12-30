@@ -1,3 +1,4 @@
+import { groupBy } from "@/domain/group-by";
 import { addDays, type IsoDate, isIsoDate, weekStartOf } from "@/domain/calendar-date";
 import type { Day } from "@/domain/day";
 import { formatDate, formatShortDate } from "@/domain/format";
@@ -74,7 +75,7 @@ export function groupDays(days: Day[], sort: DaySort, period: Period): Group[] {
     const rows = days.filter((day) => day.status !== "off").map((day) => ({ day }));
     return [{ key: "all", late: 0, cut: 0, rows }];
   }
-  const weeks = Map.groupBy(days, (day) => weekStartOf(day.date));
+  const weeks = groupBy(days, (day) => weekStartOf(day.date));
   return [...weeks].map(([monday, list]) => {
     const sunday = addDays(monday, 6);
     const from = monday < period.from ? period.from : monday;

@@ -28,7 +28,7 @@ The full list is in [docs/features.md](docs/features.md).
 
 ## Run it
 
-You need Node.js 20.12 or newer. There is no database to install.
+You need Node.js 22 or newer. There is no database to install.
 
 ```bash
 npm install
