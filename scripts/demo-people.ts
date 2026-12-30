@@ -23,6 +23,13 @@ export const DEMO_HOLIDAY = { date: "2026-06-15", name: "Mid-year holiday" };
 /** For trying the app on your own computer only. */
 export const DEMO_PASSWORD = "sample-password";
 export const DEMO_ADMIN = { name: "Sample Admin", username: "sample.admin" };
+/** The admin works in the same office. */
+export const DEMO_ADMIN_DAYS: DemoPerson = {
+  name: DEMO_ADMIN.name,
+  may: { 13: 8 },
+  june: { 11: 5 },
+  isNotIn: true,
+};
 export const DEMO_INVITE_CODE = "SAMPLE-CODE";
 
 export const DEMO_PEOPLE: DemoPerson[] = [

@@ -10,6 +10,7 @@ import { attendance, user } from "@/infrastructure/database/schema";
 import { secrets } from "@/infrastructure/login/secrets";
 import {
   DEMO_ADMIN,
+  DEMO_ADMIN_DAYS,
   DEMO_HOLIDAY,
   DEMO_INVITE_CODE,
   DEMO_PASSWORD,
@@ -36,6 +37,7 @@ void run(async (db) => {
   const passwordHash = await secrets.hashPassword(DEMO_PASSWORD);
   const account = { passwordHash, recoveryHash: "", isSetUp: true, timeZone: TIME_ZONE };
   await store.create({ ...account, ...DEMO_ADMIN, role: "admin", joined: JOINED });
+  await addAttendance(db, DEMO_ADMIN.username, DEMO_ADMIN_DAYS, DEMO_PEOPLE.length);
   for (const [index, person] of DEMO_PEOPLE.entries()) {
     const username = person.name.toLowerCase().replace(" ", ".");
     await store.create({ ...account, name: person.name, username, role: "user", joined: JOINED });
