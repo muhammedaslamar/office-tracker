@@ -7,7 +7,15 @@ import { groupBy } from "@/domain/group-by";
 import { minutesOn, toInstant, toLocal } from "@/domain/local-time";
 import { workDateAt } from "@/domain/work-date";
 import type { Database, Transaction } from "./connect";
-import { attendance, lastChange, limitVersion, shiftVersion, specialDay, user } from "./schema";
+import {
+  attendance,
+  disabledPeriod,
+  lastChange,
+  limitVersion,
+  shiftVersion,
+  specialDay,
+  user,
+} from "./schema";
 
 const UNDO_TIME = 5 * 60_000;
 
@@ -97,25 +105,34 @@ async function loadMembers(
     .where(inArray(limitVersion.userId, ids))
     .orderBy(asc(limitVersion.from));
   const specialDays = await db.select().from(specialDay).where(inArray(specialDay.userId, ids));
+  const disabled = await db
+    .select()
+    .from(disabledPeriod)
+    .where(inArray(disabledPeriod.userId, ids))
+    .orderBy(asc(disabledPeriod.from));
   const entries = await db
     .select()
     .from(attendance)
     .where(and(inArray(attendance.userId, ids), inRange));
 
-  const [shiftsOf, limitsOf, specialDaysOf, entriesOf] = [
+  const [shiftsOf, limitsOf, specialDaysOf, disabledOf, entriesOf] = [
     byUser(shifts),
     byUser(limits),
     byUser(specialDays),
+    byUser(disabled),
     byUser(entries),
   ];
-  return rows.map(({ id, name, username, timeZone, isActive, disabledAt, joined }) => ({
+  return rows.map(({ id, name, username, timeZone, isActive, joined }) => ({
     id,
     name,
     username,
     timeZone,
     isActive,
     joined,
-    ...(disabledAt && { disabledOn: toLocal(disabledAt, timeZone).date }),
+    disabled: disabledOf(id).map(({ from, until }) => ({
+      from: toLocal(from, timeZone).date,
+      until: until && toLocal(until, timeZone).date,
+    })),
     schedule: {
       shifts: shiftsOf(id).map(({ from, week }) => ({ from, week })),
       limits: limitsOf(id).map(({ from, minutes }) => ({ from, minutes })),

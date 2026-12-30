@@ -1,4 +1,4 @@
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import type { AccountStore } from "@/application/ports";
 import { monthOf } from "@/domain/calendar-date";
 import { DEFAULT_LIMIT, DEFAULT_WEEK } from "@/domain/schedule";
@@ -7,6 +7,7 @@ import {
   account,
   adminLog,
   attendance,
+  disabledPeriod,
   inviteCode,
   limitVersion,
   recoveryCode,
@@ -133,11 +134,22 @@ export function createAccountStore(db: Database | Transaction): AccountStore {
 
     setActive: (id, isActive, at) =>
       db.transaction(async (tx) => {
-        await tx
+        const changed = await tx
           .update(user)
-          .set({ isActive, disabledAt: isActive ? null : at })
-          .where(eq(user.id, id));
-        if (!isActive) await tx.delete(session).where(eq(session.userId, id));
+          .set({ isActive })
+          .where(and(eq(user.id, id), eq(user.isActive, !isActive)))
+          .returning({ id: user.id });
+        /* An old tab can ask for what is already done. That must not move the date. */
+        if (!changed.length) return;
+        if (isActive) {
+          await tx
+            .update(disabledPeriod)
+            .set({ until: at })
+            .where(and(eq(disabledPeriod.userId, id), isNull(disabledPeriod.until)));
+          return;
+        }
+        await tx.insert(disabledPeriod).values({ userId: id, from: at });
+        await tx.delete(session).where(eq(session.userId, id));
       }),
 
     async remove(id) {

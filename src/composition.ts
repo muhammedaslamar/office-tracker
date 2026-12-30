@@ -11,6 +11,7 @@ import { writeWorkbook } from "@/infrastructure/excel";
 import { createAuth } from "@/infrastructure/login/auth";
 import { secrets } from "@/infrastructure/login/secrets";
 import { createSessions } from "@/infrastructure/login/sessions";
+import { withSafeErrors } from "@/infrastructure/safe-errors";
 import { readSettings } from "@/infrastructure/settings";
 
 /** The request with its newest cookies. A login in this same request has changed them already. */
@@ -24,16 +25,16 @@ async function requestHeaders(): Promise<Headers> {
 async function start() {
   const { db } = await connect();
   const clock = createClock();
-  const store = createAccountStore(db);
+  const store = withSafeErrors(createAccountStore(db));
   const auth = createAuth(db, await readSettings());
-  const sessions = createSessions(auth, requestHeaders);
-  const attempts = createAttempts(db, clock);
+  const sessions = withSafeErrors(createSessions(auth, requestHeaders));
+  const attempts = withSafeErrors(createAttempts(db, clock));
   return {
     clock,
     writeWorkbook,
     sessions,
     store,
-    members: createMembers(db, clock),
+    members: withSafeErrors(createMembers(db, clock)),
     accounts: createAccounts({ store, sessions, secrets, attempts, clock }),
     userAdmin: createUserAdmin({ store, secrets, attempts, clock }),
   };

@@ -29,6 +29,7 @@ import {
   useFocusOn,
 } from "./parts";
 import { monthPeriod } from "./period";
+import { useLeave } from "../parts/use-leave";
 import { PersonPanel } from "./person-panel";
 import { changeSort, type Columns, sortRows } from "./sorting";
 import { isShown, TODAY_GROUPS, type TodayGroup, type TodayRow, todayRows } from "./today-rows";
@@ -64,6 +65,7 @@ export function TodayScreen({
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>({ key: "late", direction: "descending" });
   const [openId, setOpenId] = useState<string | null>(null);
+  useLeave(() => setOpenId(null));
   const focusOn = useFocusOn();
 
   const all = todayRows(peopleAt(members, new Date(serverTime)));

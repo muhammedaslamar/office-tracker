@@ -15,6 +15,13 @@
       "when": 1798667873024,
       "tag": "0001_disabled-at",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798669000745,
+      "tag": "0002_disabled-periods",
+      "breakpoints": true
     }
   ]
 }

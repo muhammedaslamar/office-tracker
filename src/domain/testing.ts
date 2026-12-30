@@ -25,17 +25,20 @@ export function person({
   shift = OFFICE,
   limit = 120,
   joined = "2026-01-01",
+  disabled,
   specialDays = {},
   entries = {},
 }: {
   shift?: ShiftTimes;
   limit?: number;
   joined?: IsoDate;
+  disabled?: Person["disabled"];
   specialDays?: Record<IsoDate, SpecialDay>;
   entries?: Record<IsoDate, Entry>;
 } = {}): Person {
   return {
     joined,
+    disabled,
     schedule: {
       shifts: [{ from: joined, week: weekOf(shift) }],
       limits: [{ from: joined.slice(0, 7), minutes: limit }],

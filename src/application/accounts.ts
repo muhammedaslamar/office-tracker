@@ -32,10 +32,9 @@ interface Needs {
 
 /** Everything people do with their own account. `address` is the network address of the request. */
 export function createAccounts({ store, sessions, secrets, attempts, clock }: Needs) {
-  /** The limit for one username is strict. Friends in one office share an address, so that one is loose. */
-  const mayTry = async (action: string, username: string, address: string) =>
-    (await attempts.take(`${action}:address:${address}`, 60, 15)) &&
-    (await attempts.take(`${action}:user:${username}`, 5, 15));
+  /** Friends in one office share an address, so this limit is loose. */
+  const mayTry = (action: string, address: string) =>
+    attempts.take(`${action}:address:${address}`, 60, 15);
 
   return {
     async signUp(input: unknown, address: string): Promise<FormResult<{ recoveryCode: string }>> {
@@ -76,7 +75,9 @@ export function createAccounts({ store, sessions, secrets, attempts, clock }: Ne
       const parsed = logInInput.safeParse(input);
       if (!parsed.success) return { errors: fieldErrors(parsed.error) };
       const { username, password } = parsed.data;
-      if (!(await mayTry("log-in", username, address))) return { errors: { form: TOO_MANY } };
+      const isAllowed =
+        (await mayTry("log-in", address)) && (await attempts.take(logInKey(username), 5, 15));
+      if (!isAllowed) return { errors: { form: TOO_MANY } };
 
       const result = await sessions.logIn(username, password);
       if (result === "wrong") return { errors: { form: WRONG_LOGIN } };
@@ -91,7 +92,8 @@ export function createAccounts({ store, sessions, secrets, attempts, clock }: Ne
       const parsed = recoverInput.safeParse(input);
       if (!parsed.success) return { errors: fieldErrors(parsed.error) };
       const { username, recoveryCode: oldCode, password } = parsed.data;
-      if (!(await mayTry("recover", username, address))) return { errors: { form: TOO_MANY } };
+      /* No limit for one username. A code cannot be guessed, and a stranger could close this last way in. */
+      if (!(await mayTry("recover", address))) return { errors: { form: TOO_MANY } };
 
       const recoveryCode = secrets.makeCode(RECOVERY_CODE_GROUPS);
       const isDone = await store.recover({
@@ -101,7 +103,6 @@ export function createAccounts({ store, sessions, secrets, attempts, clock }: Ne
         passwordHash: await secrets.hashPassword(password),
       });
       if (!isDone) return { errors: { form: "Username or recovery code is not correct" } };
-      await attempts.clear(`recover:user:${username}`);
       await attempts.clear(logInKey(username));
       return { recoveryCode };
     },

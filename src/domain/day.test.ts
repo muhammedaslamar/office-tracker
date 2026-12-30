@@ -113,3 +113,18 @@ describe("a special timing", () => {
     expect(read({ specialDays, entries }, "2026-06-18").late).toBe(95);
   });
 });
+
+describe("a disabled account", () => {
+  const disabled = [{ from: "2026-06-15", until: "2026-06-18" }];
+
+  it("collects no missing punches and no leave until it is enabled again", () => {
+    expect(read({ disabled })).toMatchObject({ status: "none" });
+    expect(read({ disabled, entries: { [WEDNESDAY]: { leave: "full" } } }).leave).toBeUndefined();
+    expect(read({ disabled }, "2026-06-12").status).toBe("missing");
+    expect(read({ disabled }, "2026-06-18").status).toBe("missing");
+  });
+
+  it("keeps the punches that were made", () => {
+    expect(read({ disabled, ...worked("9:41", "18:30") })).toMatchObject({ late: 11 });
+  });
+});

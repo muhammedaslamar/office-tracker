@@ -136,6 +136,18 @@ describe("login", () => {
 });
 
 describe("recovery code", () => {
+  it("still works after a stranger tried many wrong ones", async () => {
+    const { recoveryCode: code } = await join("not.locked");
+    const input = { username: "not.locked", password: "new-password-1" };
+    const wrong = { ...input, recoveryCode: "AAAA-BBBB-CCCC-DDDD" };
+    const tryWrong = () => accounts.recover(wrong, "6.6.6.6");
+    for (let count = 0; count < 60; count += 1) await tryWrong();
+    expect((await tryWrong()).errors?.form).toMatch("Too many");
+    expect(await accounts.recover({ ...input, recoveryCode: code }, "5.5.5.5")).toHaveProperty(
+      "recoveryCode",
+    );
+  }, 30_000);
+
   it("sets a new password once, and logs out every phone", async () => {
     const { id, recoveryCode: code } = await join("lost.it");
     await addSession(id);
@@ -238,12 +250,28 @@ describe("admin actions", () => {
     const { id } = await join("stop.me");
     await addSession(id);
     await admin.setActive(boss, id, false);
-    expect((await test.members.find(id))?.disabledOn).toBe("2026-06-17");
+    expect((await test.members.find(id))?.disabled).toEqual([{ from: "2026-06-17", until: null }]);
     expect(await sessionsOf(id)).toHaveLength(0);
     expect(await sessions.logIn("stop.me", "a-made-up-password")).toBe("disabled");
     await admin.setActive(boss, id, true);
-    expect((await test.members.find(id))?.disabledOn).toBeUndefined();
     expect(await sessions.logIn("stop.me", "a-made-up-password")).toBe("ok");
+  });
+
+  it("remember when an account was disabled, also after Enable and Undo", async () => {
+    const { id } = await join("long.break");
+    const disabled = async () => (await test.members.find(id))?.disabled;
+    await admin.setActive(boss, id, false);
+    test.setTime("2026-09-15T08:00:00Z");
+    await admin.setActive(boss, id, false);
+    expect(await disabled()).toEqual([{ from: "2026-06-17", until: null }]);
+    await admin.setActive(boss, id, true);
+    test.setTime("2026-09-15T08:00:05Z");
+    await admin.setActive(boss, id, false);
+    expect(await disabled()).toEqual([
+      { from: "2026-06-17", until: "2026-09-15" },
+      { from: "2026-09-15", until: null },
+    ]);
+    test.setTime("2026-06-17T05:41:20Z");
   });
 
   it("delete a person with everything, after the username is typed", async () => {

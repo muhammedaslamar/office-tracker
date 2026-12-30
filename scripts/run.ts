@@ -1,5 +1,6 @@
 import { ZodError } from "zod";
 import { connect, type Database, LOCAL_FOLDER } from "@/infrastructure/database/connect";
+import { rootOf } from "@/infrastructure/safe-errors";
 import { loadSettings } from "./settings";
 
 /** Says where the changes go, without the password in the address. */
@@ -7,12 +8,6 @@ function databaseName(): string {
   const { DATABASE_URL, LOCAL_DATABASE } = process.env;
   if (DATABASE_URL) return `online, ${new URL(DATABASE_URL).host}`;
   return `on this computer, ${LOCAL_DATABASE || LOCAL_FOLDER}`;
-}
-
-function rootOf(error: Error): Error {
-  /* A host with two addresses gives one error for each. */
-  if (error instanceof AggregateError) return rootOf(error.errors[0]);
-  return error.cause instanceof Error ? rootOf(error.cause) : error;
 }
 
 /** Opens the database, runs one command and closes it. Problems are shown as one line. */

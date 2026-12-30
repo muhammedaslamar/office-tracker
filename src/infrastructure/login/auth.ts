@@ -55,6 +55,8 @@ export function createAuth(db: Database, { secret, baseURL, isSecure }: Options)
         },
       },
     },
+    /* The details of a problem can hold names and hashes, so only its message goes into the log. */
+    logger: { log: (level, message) => console.error(`Better Auth ${level}: ${message}`) },
     telemetry: { enabled: false },
     plugins: [
       username({ usernameValidator: (value) => /^[a-z0-9._-]+$/i.test(value) }),

@@ -15,8 +15,8 @@ export interface Person {
   joined: IsoDate;
   schedule: Schedule;
   entries: Record<IsoDate, Entry>;
-  /** From this date on nobody waits for punches, because the account is disabled. */
-  disabledOn?: IsoDate;
+  /** Nobody waits for punches while the account is disabled. The day of `until` counts again. */
+  disabled?: { from: IsoDate; until: IsoDate | null }[];
 }
 
 /**
@@ -54,6 +54,9 @@ export interface Day extends Entry {
   early: number;
 }
 
+const isDisabled = ({ disabled = [] }: Person, date: IsoDate) =>
+  disabled.some(({ from, until }) => date >= from && (!until || date < until));
+
 /** Works out one day, before half-day cuts are decided. */
 export function readDay(person: Person, date: IsoDate, now: Now): Day {
   const entry = person.entries[date] ?? {};
@@ -65,8 +68,7 @@ export function readDay(person: Person, date: IsoDate, now: Now): Day {
   if (special?.kind === "holiday") return { ...day, status: "holiday" };
   /* Earlier days of the first month can be filled in, but nobody has to. */
   if (date < person.joined && !hasPunch && !entry.leave) return { ...day, status: "none" };
-  if (person.disabledOn && date >= person.disabledOn && !hasPunch)
-    return { ...day, status: "none" };
+  if (isDisabled(person, date) && !hasPunch) return { ...day, leave: undefined, status: "none" };
   if (!shift) return { ...day, status: hasPunch ? workedStatus(day, now) : "off" };
   if (entry.leave === "full") return { ...day, status: "leave" };
   if (!hasPunch) return { ...day, status: statusWithoutPunch(day, shift, now) };

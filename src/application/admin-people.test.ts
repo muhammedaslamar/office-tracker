@@ -30,7 +30,7 @@ const ana = member("Ana", {
 });
 const ben = member("Ben", {
   isActive: false,
-  disabledOn: "2026-06-17",
+  disabled: [{ from: "2026-06-17", until: null }],
   entries: { "2026-06-15": { leave: "full" } },
 });
 /* 9:41 am on Wednesday 17 June 2026 in Dubai. */

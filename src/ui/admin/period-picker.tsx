@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { type IsoDate, monthOf, monthsBetween } from "@/domain/calendar-date";
 import { formatMonth, formatShortDate } from "@/domain/format";
 import { Select } from "../parts/choices";
 import { Field } from "../parts/field";
+import { useLeave } from "../parts/use-leave";
 import { isWhole } from "../reports/report-view";
 import { monthPeriod, type Period } from "./period";
 
@@ -62,6 +63,23 @@ export function usePeriodPicker({
       setErrors({});
     }
   }
+
+  /* Wrong dates are not in the address. So they must go when this page is left, or opened again by its link. */
+  const clear = () => {
+    clearTimeout(timer.current);
+    setTyped(null);
+    setErrors({});
+  };
+  useLeave(clear);
+  const clearLatest = useEffectEvent(clear);
+  useEffect(() => {
+    const onClick = ({ target }: MouseEvent) => {
+      const link = target instanceof Element && target.closest("a");
+      if (link && link.pathname === location.pathname) clearLatest();
+    };
+    addEventListener("click", onClick, true);
+    return () => removeEventListener("click", onClick, true);
+  }, []);
 
   const dates = typed ?? { from: period.from, to: period.to < today ? period.to : today };
   const isCustom = typed !== null || period.month === null;

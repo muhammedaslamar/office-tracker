@@ -7,6 +7,7 @@ import {
   dateInput,
   dayInput,
   leaveInput,
+  idInput,
   limitInput,
   savedDayInput,
   specialDayInput,
@@ -74,7 +75,7 @@ export async function removeSpecialDay(date: unknown): Promise<Saved> {
 export async function undo(changeId: unknown): Promise<{ problem?: string }> {
   const user = await requireUser();
   const { members } = await services();
-  const result = await members.undo(user.id, String(changeId));
+  const result = await members.undo(user.id, idInput.parse(changeId));
   refresh();
   return result;
 }

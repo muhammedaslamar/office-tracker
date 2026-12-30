@@ -33,9 +33,10 @@ function handleBack() {
     if (openSheets.size) addStep();
     return;
   }
+  /* Also without a sheet: a fast Back can come before removeStep, which must not go back once more. */
+  step = null;
   const sheet = [...openSheets].at(-1);
   if (!sheet) return;
-  step = null;
   if (sheet.isLocked) addStep();
   else sheet.onBack();
 }

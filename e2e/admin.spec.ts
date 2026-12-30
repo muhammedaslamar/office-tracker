@@ -163,6 +163,31 @@ test("one wrong date is explained while the other one changes", async ({ page })
   await page.getByLabel("To", { exact: true }).fill("2026-06-12");
   await expect(page.getByText("Use 1 May to 17 June")).toBeVisible();
   await expect(page.getByRole("button", { name: "Download Excel" })).toBeDisabled();
+
+  /* The link of this page starts again, without the wrong date. */
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await menu.getByRole("link", { name: "Attendance" }).click();
+  await expect(page.locator("#attendance-month")).toHaveValue("2026-06");
+  await page.locator("#attendance-month").selectOption("custom");
+  await page.locator("#attendance-from").fill("2020-01-01");
+  await expect(page.getByText("Use 1 May to 17 June")).toBeVisible();
+  await menu.getByRole("link", { name: "Attendance" }).click();
+  await expect(page.locator("#attendance-month")).toHaveValue("2026-06");
+  await expect(page.getByRole("button", { name: "Download Excel" })).toBeEnabled();
+});
+
+test("Back and Forward work after the full record", async ({ page }) => {
+  await openAdmin(page);
+  await row(page, "Nila Varma").getByRole("button", { name: "Nila Varma", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Open full record" }).click();
+  await expect(page).toHaveURL(/\/admin\/users\/.+/);
+  const record = page.url();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.goForward();
+  await expect(page).toHaveURL(record);
+  await expect(page.getByRole("heading", { name: "Nila Varma" })).toBeVisible();
 });
 
 test("summary: totals, sorting and another month", async ({ page }) => {
