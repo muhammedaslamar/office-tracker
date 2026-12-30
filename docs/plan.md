@@ -118,7 +118,7 @@ because the automatic tests cannot replace one.
 
 - No app is 100% safe. These steps remove the common risks.
 - People can correct their own past times. This is a personal tracker and not proof for payroll.
-- The admin can see everyone's attendance. Tell your friends this before they join.
+- The admin can see everyone's attendance. Every user is told this before they join.
 
 ## 7. The first admin
 

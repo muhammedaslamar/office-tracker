@@ -3,7 +3,7 @@
 A mobile-first web app to log punch-in and punch-out times and see how many late
 minutes are left this month.
 
-Status: in development. The design comes first, then the app screens.
+Status: in development. The design is approved, and the app screens come next.
 
 ## What it will do
 
@@ -43,9 +43,10 @@ and times in it are made up. The design rules are in [docs/design/README.md](doc
 
 `npm run design:check` tests the prototype at seven screen widths. It needs Chrome.
 
-## Decisions
+## Plan and decisions
 
-Choices made along the way are listed in [docs/decisions.md](docs/decisions.md).
+The build, test, security and release plan is in [docs/plan.md](docs/plan.md). Choices made along the way are
+listed in [docs/decisions.md](docs/decisions.md).
 
 ## Licence
 
