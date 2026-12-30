@@ -10,10 +10,11 @@ import {
   select,
   tag,
 } from "./parts.mjs";
-import { clock, totals, users, weekday } from "./sample-data.mjs";
+import { TODAY, clock, totals, users, weekday } from "./sample-data.mjs";
 
 const nila = users[0];
-const { 17: _today, ...lateBeforeToday } = nila.late;
+const lateBeforeToday = { ...nila.late };
+delete lateBeforeToday[TODAY];
 
 const statusbar = (time) =>
   `<div class="statusbar" aria-hidden="true"><span>${time}</span><i></i></div>`;
