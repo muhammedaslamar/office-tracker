@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  /* While developing, Next.js would print what people type, with their passwords. */
+  logging: { serverFunctions: false },
   /* The local database loads its own files and cannot be bundled. */
   serverExternalPackages: ["@electric-sql/pglite"],
   outputFileTracingIncludes: { "/*": ["./drizzle/**/*"] },

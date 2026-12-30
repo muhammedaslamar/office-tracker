@@ -32,14 +32,14 @@ You need Node.js 22 or newer. There is no database to install.
 
 ```bash
 npm install
-npm run demo:seed
-npm run dev
+npm run demo
 ```
 
 Open http://localhost:3000 and log in as `nila.varma`, or as the admin `sample.admin`. The password of all
-made-up people is `sample-password`. `demo:seed` works only on an empty local database.
+made-up people is `sample-password`. In the demo it is always the morning of 17 June 2026.
 
-To start without made-up people, run `npm run admin:create` in place of `demo:seed`.
+To use the app with real times and your own people, run `npm run admin:create` once, then `npm run dev`. The two
+databases are separate.
 
 ## How it is built
 
