@@ -1,8 +1,9 @@
-import { requireUser } from "../session";
+import type { Metadata } from "next";
+import { HomeScreen } from "@/ui/home/home-screen";
 
+export const metadata: Metadata = { title: "Home" };
 export const instant = false;
 
-export default async function HomePage() {
-  const user = await requireUser();
-  return <h1>{user.name}</h1>;
+export default function HomePage() {
+  return <HomeScreen />;
 }

@@ -1,5 +1,6 @@
 import { INVITE_CODE_GROUPS, RECOVERY_CODE_GROUPS } from "@/application/accounts";
 import { nameInput, passwordInput, usernameInput } from "@/application/input";
+import { toLocal } from "@/domain/local-time";
 import { createAccountStore } from "@/infrastructure/database/account-store";
 import { secrets } from "@/infrastructure/login/secrets";
 import { ask } from "./prompt";
@@ -24,15 +25,18 @@ void run(async (db) => {
     username,
     timeZone,
     role: "admin",
-    isSetUp: true,
-    joined: new Date().toISOString().slice(0, 10),
+    /* The first login asks for the working hours, as for everybody. */
+    isSetUp: false,
+    joined: toLocal(new Date(), timeZone).date,
     passwordHash: await secrets.hashPassword(password),
     recoveryHash: secrets.hashCode(recoveryCode),
   });
   if (!isCreated) throw new Error("This username is taken. Try another one.");
   if (!(await store.inviteCode())) await store.setInviteCode(secrets.makeCode(INVITE_CODE_GROUPS));
 
-  console.log(`\nThe admin "${username}" is ready.`);
+  console.log(
+    `\nThe admin "${username}" is ready. Log in on the website to set your working hours.`,
+  );
   console.log(`Recovery code, shown only once: ${recoveryCode}`);
   console.log("The invite code for new people is on the page Admin, Users.");
 });

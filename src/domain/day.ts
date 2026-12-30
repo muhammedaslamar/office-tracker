@@ -1,4 +1,4 @@
-import type { IsoDate } from "./calendar-date";
+import { firstDayOf, type IsoDate, monthOf } from "./calendar-date";
 import type { Minutes } from "./local-time";
 import { expectedTimes, type Leave, type Schedule, shiftOn, type ShiftTimes } from "./schedule";
 
@@ -16,6 +16,12 @@ export interface Person {
   schedule: Schedule;
   entries: Record<IsoDate, Entry>;
 }
+
+/**
+ * The first date that can be filled in. It is the 1st of the month in which the person joined, because
+ * the late minutes of that whole month count.
+ */
+export const firstDateOf = ({ joined }: Person): IsoDate => firstDayOf(monthOf(joined));
 
 /** The current work date, and the time on it. */
 export interface Now {
@@ -54,8 +60,9 @@ export function readDay(person: Person, date: IsoDate, now: Now): Day {
   const day = { date, shift, late: 0, early: 0, ...entry };
   const hasPunch = entry.in != null;
 
-  if (date < person.joined && !hasPunch && !entry.leave) return { ...day, status: "none" };
   if (special?.kind === "holiday") return { ...day, status: "holiday" };
+  /* Earlier days of the first month can be filled in, but nobody has to. */
+  if (date < person.joined && !hasPunch && !entry.leave) return { ...day, status: "none" };
   if (!shift) return { ...day, status: hasPunch ? workedStatus(day, now) : "off" };
   if (entry.leave === "full") return { ...day, status: "leave" };
   if (!hasPunch) return { ...day, status: statusWithoutPunch(day, shift, now) };

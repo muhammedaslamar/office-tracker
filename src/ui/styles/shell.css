@@ -15,6 +15,7 @@
   background: var(--surface);
 }
 .shell__brand,
+.shell__area,
 .shell__me {
   display: none;
 }
@@ -23,7 +24,7 @@
   height: 52px;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-1) 0 var(--space-4);
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
@@ -117,6 +118,23 @@
   .shell__me {
     display: grid;
     justify-items: center;
+  }
+  .shell__area {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2) 0;
+    border-radius: var(--radius);
+    margin-top: auto;
+    color: var(--text-3);
+    font-size: var(--text-12);
+    font-weight: var(--medium);
+    text-align: center;
+  }
+  .shell__area:hover {
+    color: var(--text);
+  }
+  .shell__side:not(:has(.shell__area)) .shell__me {
     margin-top: auto;
   }
   .shell__nav {
@@ -177,8 +195,21 @@
     gap: 10px;
     padding: var(--space-3) var(--space-2) 0;
     border-top: 1px solid var(--line);
-    margin-top: auto;
     font-weight: var(--medium);
+  }
+  .shell__area {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-3);
+    margin-bottom: var(--space-3);
+    color: var(--text-2);
+    font-size: var(--text-14);
+    text-align: left;
+  }
+  .shell__area:hover {
+    background: var(--track);
   }
   .shell__me span:nth-child(2) {
     flex: 1;

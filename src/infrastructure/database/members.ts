@@ -30,11 +30,7 @@ export function createMembers(db: Database, clock: Clock): Members {
     },
 
     async list(from, to) {
-      const rows = await db
-        .select()
-        .from(user)
-        .where(eq(user.role, "user"))
-        .orderBy(asc(user.name));
+      const rows = await db.select().from(user).orderBy(asc(user.name));
       /* Cuts need whole months, and a night shift can have started on the day before. */
       const range = { from: addDays(firstDayOf(monthOf(from)), -1), to: lastDayOf(monthOf(to)) };
       return loadMembers(db, rows, range);
@@ -57,7 +53,7 @@ export function createMembers(db: Database, clock: Clock): Members {
           .insert(lastChange)
           .values({ userId: id, ...undo })
           .onConflictDoUpdate({ target: lastChange.userId, set: undo });
-        return { changeId: undo.changeId };
+        return { changeId: undo.changeId, change: outcome.change };
       }),
 
     undo: (id, changeId) =>

@@ -14,9 +14,8 @@ export const currentUser = cache(async (): Promise<CurrentUser | null> => {
 });
 
 /** The first page of a person who is logged in. */
-export function startPage(user: CurrentUser): "/new-password" | "/admin" | "/setup" | "/" {
+export function startPage(user: CurrentUser): "/new-password" | "/setup" | "/" {
   if (user.mustChangePassword) return "/new-password";
-  if (user.role === "admin") return "/admin";
   return user.isSetUp ? "/" : "/setup";
 }
 
@@ -28,7 +27,7 @@ export async function requireStep(step: "/setup" | "/new-password"): Promise<Cur
   return user;
 }
 
-/** A normal user who has finished the setup. */
+/** Someone who has finished the setup. An admin is a normal user too. */
 export async function requireUser(): Promise<CurrentUser> {
   const user = await currentUser();
   if (!user) redirect("/login");
@@ -37,9 +36,8 @@ export async function requireUser(): Promise<CurrentUser> {
 }
 
 export async function requireAdmin(): Promise<CurrentUser> {
-  const user = await currentUser();
-  if (!user) redirect("/login");
-  if (startPage(user) !== "/admin") redirect(startPage(user));
+  const user = await requireUser();
+  if (user.role !== "admin") redirect("/");
   return user;
 }
 

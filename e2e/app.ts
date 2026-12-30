@@ -7,19 +7,19 @@ export { expect };
  * Each test comes from its own network address, so the limit on tries does not mix them. A test fails when
  * the page logs an error.
  */
-export const test = base.extend<{ watchErrors: void }>({
+export const test = base.extend<{ errors: string[] }>({
   extraHTTPHeaders: async ({}, provide) => {
     const part = () => Math.floor(Math.random() * 250) + 1;
     await provide({ "x-forwarded-for": `10.${part()}.${part()}.${part()}` });
   },
-  watchErrors: [
+  errors: [
     async ({ page }, provide) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => {
         if (message.type() === "error") errors.push(message.text());
       });
-      await provide();
+      await provide(errors);
       expect(errors).toEqual([]);
     },
     { auto: true },

@@ -62,5 +62,5 @@ export function useForm<T extends object>(
   return { errors, isBusy, formProps };
 }
 
-const isRedirect = (error: unknown) =>
+export const isRedirect = (error: unknown) =>
   error instanceof Error && "digest" in error && String(error.digest).startsWith("NEXT_");

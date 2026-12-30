@@ -1,13 +1,11 @@
-import { addDays, daysApart, type IsoDate } from "@/domain/calendar-date";
+import { daysApart, type IsoDate } from "@/domain/calendar-date";
 import type { Entry, Now, Person } from "@/domain/day";
-import { formatDate, formatShortDate, formatTime } from "@/domain/format";
+import { formatDate, formatTime } from "@/domain/format";
 import { type Minutes, MINUTES_IN_DAY } from "@/domain/local-time";
 import { placeTimes } from "@/domain/punch-times";
 import { type Leave, shiftOn } from "@/domain/schedule";
 import type { Change, Outcome } from "./change";
-
-/** Leave can be planned this far ahead. */
-const DAYS_AHEAD = 731;
+import { dateProblem } from "./date-range";
 
 /** Typed clock times are minutes from 0 to 1439. */
 export interface DayInput {
@@ -49,12 +47,6 @@ export function punchOut(person: Person, now: Now): Outcome {
   if (entry.out != null) return { problem: `You already punched out at ${formatTime(entry.out)}.` };
   if (now.minutes <= entry.in) return { problem: "You just punched in. Try again in a minute." };
   return { change: entryChange(person, now, now.today, { ...entry, out: now.minutes }) };
-}
-
-function dateProblem(person: Person, { today }: Now, date: IsoDate): string | undefined {
-  if (date < person.joined)
-    return `You joined on ${formatShortDate(person.joined)}. Choose a later date.`;
-  if (date > addDays(today, DAYS_AHEAD)) return "Choose a date in the next two years.";
 }
 
 /** Checks a typed day. The entry holds its times on the work date. */

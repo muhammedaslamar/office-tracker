@@ -68,7 +68,9 @@ describe("members in the database", () => {
     await change((me, now) =>
       saveDay(me, now, { date: "2026-06-16", in: at("9:35"), out: at("18:30") }),
     );
-    await change((me) => addSpecialDay(me, "2026-06-18", { kind: "holiday", name: "Spring Day" }));
+    await change((me, now) =>
+      addSpecialDay(me, now, "2026-06-18", { kind: "holiday", name: "Spring Day" }),
+    );
     await change((me, now) => saveLimit(me, now, 60));
     const me = await test.members.find(id);
     expect(me?.entries).toEqual({
@@ -107,14 +109,14 @@ describe("undo", () => {
 });
 
 describe("the list for the admin", () => {
-  it("has every user but no admin, with entries of the whole months only", async () => {
+  it("has everyone, admins too, with entries of the whole months only", async () => {
     test.setTime("2026-06-17T05:41:20Z");
     await test.addPerson("boss", { role: "admin" });
     const id = await test.addPerson("range", { joined: "2026-05-01" });
     for (const date of ["2026-05-20", "2026-06-10", "2026-06-16"])
       saved(await test.members.change(id, (me, now) => saveDay(me, now, { date, in: at("9:30") })));
     const list = await test.members.list("2026-06-15", "2026-06-30");
-    expect(list.some((member) => member.username === "boss")).toBe(false);
+    expect(list.some((member) => member.username === "boss")).toBe(true);
     const found = list.find((member) => member.id === id);
     expect(Object.keys(found?.entries ?? {}).sort()).toEqual(["2026-06-10", "2026-06-16"]);
   });

@@ -67,3 +67,8 @@ export function monthsBetween(from: IsoMonth, to: IsoMonth): IsoMonth[] {
 export function daysApart(from: IsoDate, to: IsoDate): number {
   return Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / 86_400_000);
 }
+
+/** The Monday of the week. */
+export function weekStartOf(date: IsoDate): IsoDate {
+  return addDays(date, -WEEKDAYS.indexOf(weekdayOf(date)));
+}

@@ -6,7 +6,7 @@ const LOCAL_SECRET = ".data/secret";
 /** Settings from the environment. A computer without them gets its own random secret. */
 export async function readSettings(env = process.env) {
   const isOnline = Boolean(env.DATABASE_URL);
-  const secret = env.BETTER_AUTH_SECRET ?? (isOnline ? undefined : await localSecret());
+  const secret = env.BETTER_AUTH_SECRET || (isOnline ? undefined : await localSecret());
   if (!secret || secret.length < 32) throw new Error("BETTER_AUTH_SECRET is missing or too short.");
   const host =
     env.VERCEL_ENV === "production" ? env.VERCEL_PROJECT_PRODUCTION_URL : env.VERCEL_BRANCH_URL;

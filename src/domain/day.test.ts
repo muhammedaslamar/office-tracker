@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readDay } from "./day";
+import { firstDateOf, readDay } from "./day";
 import { at, NIGHT, now, person } from "./testing";
 
 const WEDNESDAY = "2026-06-17";
@@ -79,6 +79,7 @@ describe("days without work", () => {
 
   it("before joining have no record, unless something was entered", () => {
     expect(read({ joined: "2026-06-18" }).status).toBe("none");
+    expect(firstDateOf(person({ joined: "2026-06-18" }))).toBe("2026-06-01");
     expect(read({ joined: "2026-06-18", ...worked("9:40", "18:30") }).late).toBe(10);
   });
 });

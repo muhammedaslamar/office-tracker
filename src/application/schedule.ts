@@ -1,9 +1,10 @@
 import { type IsoDate, monthOf } from "@/domain/calendar-date";
 import type { Now, Person } from "@/domain/day";
-import { formatDate, formatShortDate } from "@/domain/format";
+import { formatDate } from "@/domain/format";
 import type { SpecialDay, Week } from "@/domain/schedule";
 import { firstOpenDate } from "@/domain/work-date";
 import type { Outcome } from "./change";
+import { dateProblem } from "./date-range";
 
 /** Adds a version from a date. Older versions stay, so older reports stay the same. */
 function addVersion<T extends { from: string }>(versions: T[], next: T): T[] {
@@ -26,9 +27,9 @@ export function saveLimit(person: Person, now: Now, minutes: number): Outcome {
   return { change: { kind: "limits", versions: addVersion(person.schedule.limits, version) } };
 }
 
-export function addSpecialDay(person: Person, date: IsoDate, day: SpecialDay): Outcome {
-  if (date < person.joined)
-    return { problem: `You joined on ${formatShortDate(person.joined)}. Choose a later date.` };
+export function addSpecialDay(person: Person, now: Now, date: IsoDate, day: SpecialDay): Outcome {
+  const problem = dateProblem(person, now, date);
+  if (problem) return { problem };
   return { change: { kind: "special-day", date, day } };
 }
 

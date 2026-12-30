@@ -1,6 +1,6 @@
 import type { IsoDate } from "@/domain/calendar-date";
 import type { Now, Person } from "@/domain/day";
-import type { Outcome } from "./change";
+import type { Change, Outcome } from "./change";
 
 /** What the use cases need from the outside. The infrastructure folder provides it. */
 export interface Member extends Person {
@@ -11,11 +11,12 @@ export interface Member extends Person {
   isActive: boolean;
 }
 
-export type Saved = { changeId: string; problem?: undefined } | { problem: string };
+/** The saved change with its number for Undo, or a problem to show. */
+export type Saved = { changeId: string; change: Change; problem?: undefined } | { problem: string };
 
 export interface Members {
   find(id: string): Promise<Member | null>;
-  /** Every normal user, with the entries of at least the whole months around these dates. */
+  /** Everyone, admins too, with the entries of at least the whole months around these dates. */
   list(from: IsoDate, to: IsoDate): Promise<Member[]>;
   /** Reads the member, lets a use case decide and saves the change, all in one step. */
   change(id: string, decide: (member: Member, now: Now) => Outcome): Promise<Saved>;

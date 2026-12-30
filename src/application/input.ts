@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isIsoDate } from "@/domain/calendar-date";
+import { daysApart, isIsoDate } from "@/domain/calendar-date";
 import { isTimeZone, MINUTES_IN_DAY } from "@/domain/local-time";
 import { MAX_LIMIT } from "@/domain/schedule";
 
@@ -108,6 +108,14 @@ export const changePasswordInput = z
   .refine(({ current, password }) => current !== password, {
     path: ["password"],
     message: "Choose a password that is different from the current one.",
+  });
+
+/** Two dates in the right order, at most ten years apart. */
+export const rangeInput = z
+  .object({ from: dateInput, to: dateInput })
+  .refine(({ from, to }) => from <= to && daysApart(from, to) < 3_660, {
+    path: ["to"],
+    message: "Choose other dates.",
   });
 
 export type FieldErrors = Record<string, string>;

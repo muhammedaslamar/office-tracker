@@ -5,7 +5,7 @@ import { finishSetup } from "@/app/actions/account";
 import { DEFAULT_LIMIT, DEFAULT_WEEK } from "@/domain/schedule";
 import { Button } from "../parts/button";
 import { useMessages } from "../parts/toast";
-import { OFFLINE } from "../parts/use-form";
+import { isRedirect, OFFLINE } from "../parts/use-form";
 import { LIMIT_ERROR, LimitField, readLimit } from "../settings/limit-field";
 import { focusProblem, ShiftEditor } from "../settings/shift-editor";
 import { draftOf, readWeek } from "../settings/week-draft";
@@ -27,7 +27,7 @@ export function FirstSetup() {
     if (minutes === null) return document.getElementById("setup-limit")?.focus();
     startTransition(async () => {
       const failed = await finishSetup({ week, limit: minutes }).catch((error) => {
-        if (String(error?.digest).startsWith("NEXT_")) throw error;
+        if (isRedirect(error)) throw error;
         return true;
       });
       if (failed) toast(OFFLINE);

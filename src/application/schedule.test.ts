@@ -44,7 +44,8 @@ describe("schedule changes", () => {
   it("need a working day and a date after joining", () => {
     const off = { mon: null, tue: null, wed: null, thu: null, fri: null, sat: null, sun: null };
     expect(saveShift(person(), today, off).problem).toBeTruthy();
-    expect(addSpecialDay(person(), "2025-12-31", { kind: "week-off" }).problem).toBeTruthy();
+    expect(addSpecialDay(person(), today, "2025-12-31", { kind: "week-off" }).problem).toBeTruthy();
+    expect(addSpecialDay(person(), today, "2036-01-01", { kind: "week-off" }).problem).toBeTruthy();
     expect(removeSpecialDay(person(), "2026-06-18").problem).toBeTruthy();
   });
 

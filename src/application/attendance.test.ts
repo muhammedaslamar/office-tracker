@@ -58,7 +58,9 @@ describe("saving a day", () => {
     expect(problem({ in: at("12:01") })).toBe("It is only 12:00 pm now.");
     expect(problem({ in: at("9:30"), out: at("9:30") })).toBe("Must be after 9:30 am.");
     expect(problem({ date: "2026-06-18", in: at("9:30") })).toBe("This day has not started yet.");
-    expect(problem({ date: "2025-12-31", in: at("9:30") })).toMatch("You joined on 1 January");
+    expect(problem({ date: "2025-12-31", in: at("9:30") })).toMatch(
+      "Your attendance starts on 1 January",
+    );
     expect(problem({ date: "2026-06-14", leave: "full" })).toMatch("day off");
     expect(problem({ date: "2999-01-01", leave: "full" })).toBeTruthy();
   });
@@ -100,5 +102,12 @@ describe("leave", () => {
   it("can be removed", () => {
     expect(entryOf(removeLeave(withToday({ leave: "full" }), now(TODAY), TODAY))).toBeNull();
     expect(removeLeave(person(), now(TODAY), TODAY).problem).toBeTruthy();
+  });
+
+  it("takes the earlier days of the month in which the person joined", () => {
+    const me = person({ joined: "2026-06-16" });
+    const save = (date: string) => saveDay(me, now("2026-06-17"), { date, in: at("9:50") });
+    expect(save("2026-06-01").problem).toBeUndefined();
+    expect(save("2026-05-29").problem).toMatch("Your attendance starts on 1 June");
   });
 });
