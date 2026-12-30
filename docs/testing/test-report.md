@@ -5,15 +5,17 @@ times are made up.
 
 ## Result
 
-| Check                                           | Result                                                          |
-| ----------------------------------------------- | --------------------------------------------------------------- |
-| Format, lint, types, production build           | Pass                                                            |
-| Rules, actions, database and login (`npm test`) | 154 tests pass                                                  |
-| Database and login tests on PostgreSQL 16       | 31 tests passed on a second, clean computer                     |
-| Real browser (`npm run e2e`), phone and desktop | 76 tests pass, 1 is skipped: a phone has no Tab key             |
-| Accessibility (axe) on every page and sheet     | No problem found                                                |
-| Excel files, compared with the screen           | Same numbers, real dates and times, no formulas                 |
-| Same design as the prototype                    | Compared at 390 and 1440 pixels, and looked at on a tablet size |
+| Check                                           | Result                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| Format, lint, types, production build           | Pass                                                                           |
+| Rules, actions, database and login (`npm test`) | 154 tests pass                                                                 |
+| Database and login tests on PostgreSQL 16       | 37 tests passed on a second, clean computer                                    |
+| Real browser (`npm run e2e`), phone and desktop | 77 tests pass, 2 are skipped: one is only for a keyboard, one only for a phone |
+| Accessibility (axe) on every page and sheet     | No problem found                                                               |
+| Firefox 162, desktop and phone width            | The 15 main steps work, done by a script on the clean computer                 |
+| Engine of Safari (WebKitGTK 2.52), phone width  | The same 15 steps work                                                         |
+| Excel files, compared with the screen           | Same numbers, real dates and times, no formulas                                |
+| Same design as the prototype                    | Compared at 390 and 1440 pixels, and looked at on a tablet size                |
 
 Cases A1 to D6 pass. The browser was Chrome on Linux, with the production build and the clock at 9:41 am on Wednesday
 17 June 2026 in Dubai.
@@ -38,7 +40,7 @@ no known problem in the packages.
 ## Not tested
 
 - A real phone, and real screen readers. The phone size is a simulation in Chrome.
-- Firefox and Safari. Their engines are not installed on the test computer.
+- Safari on a real iPhone or Mac. Only its engine was tested, on Linux.
 - The website online: Vercel, Neon and Sentry are step 5 of the [plan](../plan.md).
 - A real older iPhone, and speed with a slow phone connection.
 - A review by a person. All reviews were done by AI.

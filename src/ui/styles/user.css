@@ -14,8 +14,10 @@ body:has(.toast) .user-page {
   color: var(--brand);
   font-weight: var(--medium);
 }
-.link:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .link:hover {
+    text-decoration: underline;
+  }
 }
 .effect {
   color: var(--text-2);
@@ -158,8 +160,10 @@ body:has(.toast) .user-page {
   container-type: inline-size;
   transition: background-color var(--fast);
 }
-.day:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .day:hover {
+    background: var(--surface-hover);
+  }
 }
 .day__name {
   color: var(--text-3);

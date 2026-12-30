@@ -69,8 +69,10 @@
   margin-left: calc(var(--space-2) * -1);
   color: var(--text-2);
 }
-.presence__person:hover {
-  background: var(--track);
+@media (hover: hover) {
+  .presence__person:hover {
+    background: var(--track);
+  }
 }
 .presence__person .icon {
   color: var(--text-3);
@@ -531,8 +533,10 @@
   font-size: var(--text-13);
   font-weight: var(--medium);
 }
-.back:hover {
-  color: var(--brand);
+@media (hover: hover) {
+  .back:hover {
+    color: var(--brand);
+  }
 }
 .user-title {
   display: flex;

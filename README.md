@@ -35,7 +35,7 @@ npm install
 npm run demo
 ```
 
-Open http://localhost:3000 and log in as `nila.varma`, or as the admin `sample.admin`. The password of all
+It builds the app, which takes about half a minute. Then open http://localhost:3000 and log in as `nila.varma`, or as the admin `sample.admin`. The password of all
 made-up people is `sample-password`. In the demo it is always the morning of 17 June 2026.
 
 To use the app with real times and your own people, run `npm run admin:create` once, then `npm run dev`. The two

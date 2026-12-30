@@ -26,8 +26,11 @@ const JOINED = "2026-05-01";
 /** npm run demo:seed - fills an empty local database with made-up people. */
 void run(async (db) => {
   if (process.env.DATABASE_URL) throw new Error("Demo data is only for the local database.");
-  if ((await db.select().from(user).limit(1)).length)
+  if ((await db.select().from(user).limit(1)).length) {
+    if (process.argv.includes("--keep"))
+      return console.log("The made-up people from last time are still there.");
     throw new Error("The local database is not empty, so nothing was changed.");
+  }
   const store = createAccountStore(db);
   await store.setInviteCode(DEMO_INVITE_CODE);
   const passwordHash = await secrets.hashPassword(DEMO_PASSWORD);

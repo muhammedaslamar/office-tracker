@@ -33,8 +33,10 @@
   background: var(--brand);
   color: var(--text-on-brand);
 }
-.button--primary:hover {
-  background: var(--brand-hover);
+@media (hover: hover) {
+  .button--primary:hover {
+    background: var(--brand-hover);
+  }
 }
 .button--primary:active {
   background: var(--brand-press);
@@ -44,8 +46,10 @@
   background: var(--surface);
   box-shadow: var(--shadow-control);
 }
-.button--secondary:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .button--secondary:hover {
+    background: var(--surface-hover);
+  }
 }
 .button--secondary:active {
   background: var(--track);
@@ -54,15 +58,19 @@
   padding: 0 var(--space-2);
   color: var(--brand);
 }
-.button--text:hover {
-  background: var(--brand-soft);
+@media (hover: hover) {
+  .button--text:hover {
+    background: var(--brand-soft);
+  }
 }
 .button--danger {
   background: var(--problem-text);
   color: var(--text-on-brand);
 }
-.button--danger:hover {
-  background: var(--problem-hover);
+@media (hover: hover) {
+  .button--danger:hover {
+    background: var(--problem-hover);
+  }
 }
 .button--large {
   height: var(--control-large);
@@ -108,10 +116,15 @@
   color: var(--text-2);
   transition: background-color var(--fast);
 }
-.icon-button:hover,
 .icon-button[aria-expanded="true"] {
   background: var(--surface-hover);
   color: var(--text);
+}
+@media (hover: hover) {
+  .icon-button:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
 }
 .icon-button:active {
   background: var(--track);
@@ -146,8 +159,10 @@
   color: var(--text-3);
   opacity: 1;
 }
-.input:hover {
-  border-color: var(--text-3);
+@media (hover: hover) {
+  .input:hover {
+    border-color: var(--text-3);
+  }
 }
 .input:focus-visible {
   border-color: var(--brand);
@@ -309,8 +324,10 @@ select.input {
   font-weight: var(--medium);
   white-space: nowrap;
 }
-.segmented button:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .segmented button:hover {
+    color: var(--text);
+  }
 }
 .segmented [aria-pressed="true"] {
   background-color: var(--surface);
@@ -416,9 +433,11 @@ select.input {
 .card__body + .list-row {
   border-top: 1px solid var(--line);
 }
-a.list-row:hover,
-button.list-row:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  a.list-row:hover,
+  button.list-row:hover {
+    background: var(--surface-hover);
+  }
 }
 .card > .list-row:first-child {
   border-radius: var(--radius-large) var(--radius-large) 0 0;
@@ -512,8 +531,10 @@ button.list-row:hover {
   border-bottom-left-radius: 0;
   border-top-left-radius: 0;
 }
-button.time:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  button.time:hover {
+    background: var(--surface-hover);
+  }
 }
 .time small {
   display: block;
@@ -594,12 +615,18 @@ button.time:hover {
   height: 14px;
   opacity: 0.45;
 }
-.table th button:hover,
 .table th[aria-sort] button {
   color: var(--text);
 }
-.table th button:hover .icon {
-  opacity: 1;
+@media (hover: hover) {
+  .table th button:hover {
+    color: var(--text);
+  }
+}
+@media (hover: hover) {
+  .table th button:hover .icon {
+    opacity: 1;
+  }
 }
 .table th[aria-sort] .icon {
   color: var(--brand);
@@ -614,8 +641,10 @@ button.time:hover {
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
-.table tbody tr:hover td {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .table tbody tr:hover td {
+    background: var(--surface-hover);
+  }
 }
 .table :is(th, td):first-child {
   padding-left: var(--space-4);
@@ -649,8 +678,10 @@ button.time:hover {
   font-size: var(--text-14);
   font-weight: var(--medium);
 }
-a.person:hover {
-  color: var(--brand);
+@media (hover: hover) {
+  a.person:hover {
+    color: var(--brand);
+  }
 }
 .person small {
   display: block;
@@ -806,8 +837,10 @@ a.person:hover {
   padding: 0 var(--space-3);
   border-radius: var(--radius-small);
 }
-.menu button:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .menu button:hover {
+    background: var(--surface-hover);
+  }
 }
 .menu .icon {
   color: var(--text-3);
@@ -845,8 +878,10 @@ a.person:hover {
 .toast .icon-button {
   color: inherit;
 }
-.toast :is(.button, .icon-button):hover {
-  background: rgb(255 255 255 / 0.1);
+@media (hover: hover) {
+  .toast :is(.button, .icon-button):hover {
+    background: rgb(255 255 255 / 0.1);
+  }
 }
 .toast :focus-visible {
   outline-color: var(--link-on-inverse);

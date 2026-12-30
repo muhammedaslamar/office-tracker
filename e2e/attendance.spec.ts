@@ -242,3 +242,16 @@ test("a lost connection saves nothing and says so", async ({ page, context, erro
   await page.getByRole("button", { name: "Punch in", exact: true }).last().click();
   await expect(toast(page, /^Punched in at/)).toBeVisible();
 });
+
+test("the tab that was tapped has the brand colour", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "A computer has a menu in place of tabs, and a mouse.");
+  await join(page);
+  const tab = page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Calendar" });
+  await tab.click();
+  await expect(page).toHaveURL("/calendar");
+  /* A phone keeps the hover state of the last tap. */
+  expect(await tab.evaluate((element) => element.matches(":hover"))).toBe(true);
+  await expect(tab).toHaveCSS("color", "rgb(42, 75, 208)");
+});

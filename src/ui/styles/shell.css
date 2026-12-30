@@ -51,8 +51,10 @@
   font-weight: var(--medium);
   text-align: center;
 }
-.shell__nav a:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .shell__nav a:hover {
+    color: var(--text);
+  }
 }
 .shell__nav [aria-current] {
   color: var(--brand);
@@ -134,8 +136,10 @@
     font-weight: var(--medium);
     text-align: center;
   }
-  .shell__area:hover {
-    color: var(--text);
+  @media (hover: hover) {
+    .shell__area:hover {
+      color: var(--text);
+    }
   }
   .shell__side:not(:has(.shell__area)) .shell__me {
     margin-top: auto;
@@ -183,14 +187,22 @@
     color: var(--text-2);
     font-size: var(--text-14);
   }
-  .shell__nav a:hover {
-    background: var(--track);
+  @media (hover: hover) {
+    .shell__nav a:hover {
+      background: var(--track);
+    }
   }
-  .shell__nav [aria-current],
-  .shell__nav [aria-current]:hover {
+  .shell__nav [aria-current] {
     background: var(--brand-soft);
     color: var(--brand);
     font-weight: var(--medium);
+  }
+  @media (hover: hover) {
+    .shell__nav [aria-current]:hover {
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-weight: var(--medium);
+    }
   }
   .shell__me {
     display: flex;
@@ -211,8 +223,10 @@
     font-size: var(--text-14);
     text-align: left;
   }
-  .shell__area:hover {
-    background: var(--track);
+  @media (hover: hover) {
+    .shell__area:hover {
+      background: var(--track);
+    }
   }
   .shell__me span:nth-child(2) {
     flex: 1;
