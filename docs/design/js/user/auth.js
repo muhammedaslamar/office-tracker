@@ -242,7 +242,7 @@
       "Late minutes are counted from your start time. You can change this later in Settings.",
       form(
         "auth-setup",
-        `${OT.shiftEditor.html()}${ui.field("setup-limit", "Late minutes allowed each month", { type: "number", inputmode: "numeric", value: rules.limitOf(OT.user.me, rules.monthOf(OT.user.clock.today)), attrs: 'min="1" max="600"', hint: "Over this limit, your largest late day becomes a half-day salary cut." })}${submit("Save and continue")}`,
+        `${OT.shiftEditor.html()}${ui.field("setup-limit", "Late minutes allowed each month", { type: "number", inputmode: "numeric", value: rules.limitOf(OT.user.me, rules.monthOf(OT.user.clock.today)), attrs: 'min="1" max="600"', hint: "Over this limit, the most late day becomes a half-day salary cut." })}${submit("Save and continue")}`,
       ),
       true,
     );
@@ -380,6 +380,15 @@
       OT.shiftEditor.applyLimit(OT.user.me, limit.minutes);
       OT.go("app-home");
     },
+  });
+  /* Back must not lose a code that is shown once. Leaving for another part of the preview is fine. */
+  addEventListener("hashchange", () => {
+    if (!recovery || location.hash === "#recovery-code") return;
+    if (OT.views[location.hash.slice(1)]?.area !== "auth") recovery = null;
+    else {
+      OT.go("recovery-code");
+      setTimeout(() => ui.toast("Save your recovery code first"), 100);
+    }
   });
   addEventListener("hashchange", () => {
     loginFailed = false;

@@ -215,7 +215,7 @@
 
   /* Sheets */
   const sheetForm = (action, content, label, { disabled = false } = {}) =>
-    `<form class="stack" data-form="${action}" novalidate>${content}${ui.button(label, { kind: "primary", type: "submit", large: true, wide: true, disabled })}</form>`;
+    `<form class="stack" data-form="${action}" novalidate>${content}<div class="sheet-action">${ui.button(label, { kind: "primary", type: "submit", large: true, wide: true, disabled })}</div></form>`;
 
   function openShift() {
     resetEditor();
@@ -304,9 +304,11 @@
       off: "No punches needed on this day.",
       timing: "Late minutes are counted from this start time.",
     };
+    const late = isWhole && special.kind !== "timing" ? tools.dayOf(special.date).late : 0;
+    const lost = late ? ` Its ${ui.plural(late, "late minute")} will no longer count.` : "";
     document.getElementById("special-effect").textContent = !isWhole
       ? ""
-      : `${rules.date(special.date)}. ${effects[special.kind]}${old ? " This replaces what is there now." : ""}`;
+      : `${rules.date(special.date)}. ${effects[special.kind]}${lost}${old ? " This replaces what is there now." : ""}`;
     if (special.kind !== "timing") return;
     checkPair("special-note", SPECIAL_TIMES, special);
   }
@@ -443,6 +445,8 @@
       const errors = tools.required(values, {
         "password-old": "Enter your current password.",
       });
+      if (values["password-old"] === "wrong")
+        errors["password-old"] = "Current password is not correct.";
       const password = tools.passwordError(values["password-new"]);
       if (password) errors["password-new"] = password;
       if (!errors["password-new"] && values["password-new"] === values["password-old"])

@@ -201,7 +201,7 @@
       leave.when,
       "home-leave-when",
       { wide: true },
-    )}${leave.when === "date" ? ui.field("leave-date", "Date", { type: "date", value: leave.date, attrs: `min="${OT.user.me.joined}" data-action="home-leave-date"` }) : ""}${ui.segmented("How much of the day", LEAVE_TYPES, leave.type, "home-leave-type", { wide: true })}<p id="leave-effect" class="effect" role="status"></p><div id="leave-foot" class="leave-foot"></div>`;
+    )}${leave.when === "date" ? ui.field("leave-date", "Date", { type: "date", value: leave.date, attrs: `min="${OT.user.me.joined}" data-action="home-leave-date"` }) : ""}${ui.segmented("How much of the day", LEAVE_TYPES, leave.type, "home-leave-type", { wide: true })}<p id="leave-effect" class="effect" role="status"></p><div id="leave-foot" class="leave-foot sheet-action"></div>`;
   const leaveFoot = (canSave) =>
     `${entryOf(leaveDate()).leave ? ui.button("Remove leave", { action: "home-leave-remove" }) : ""}${ui.button("Mark leave", { kind: "primary", action: "home-leave-save", large: true, disabled: !canSave })}`;
 
@@ -232,7 +232,10 @@
     updateLeave();
   }
 
+  /* A double tap on Punch in would land on Punch out, which takes its place. */
+  let punchedInAt = -Infinity;
   function punchOut() {
+    if (performance.now() - punchedInAt < 2000) return;
     const { me, clock } = OT.user;
     const day = tools.dayOf(clock.today);
     /* The preview jumps to four minutes after the day ends: 6:34 pm. */
@@ -247,8 +250,12 @@
   Object.assign(OT.actions, {
     "home-punch-in": () => {
       const { today, now } = OT.user.clock;
+      const early = rules.expected(tools.dayOf(today).shift, tools.dayOf(today).leave).start - now;
+      const note =
+        early > 120 ? `, ${Math.floor(early / 60)} h ${early % 60} min before your shift` : "";
+      punchedInAt = performance.now();
       tools.change(
-        `Punched in at ${rules.time(now)}`,
+        `Punched in at ${rules.time(now)}${note}`,
         (me) => (me.entries[today] = { ...me.entries[today], in: now }),
         { isPunch: true },
       );

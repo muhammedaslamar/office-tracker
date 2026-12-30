@@ -133,7 +133,7 @@
   const cutReason = (cut, { firstName } = {}) =>
     notice(
       `Half-day salary cut: ${rules.date(cut.iso)}`,
-      `${firstName ? `${escape(firstName)}'s` : "Your"} late minutes reached ${cut.reached}. The limit is ${cut.limit}. The day with the most late minutes, ${cut.minutes} min, is now a half-day salary cut. Those minutes no longer count, so ${cut.after} min are used in ${rules.monthName(rules.monthOf(cut.iso), false)}.`,
+      `${firstName ? escape(firstName) : "You"} reached ${cut.reached} late minutes. The limit is ${cut.limit}. The most late day, ${cut.minutes} min, became a half-day cut.${cut.after > cut.limit ? " That was still over the limit, so another day was cut too." : ""} ${cut.used} min now count in ${rules.monthName(rules.monthOf(cut.iso), false)}.`,
     );
 
   const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -175,7 +175,7 @@
     sheet.className = `sheet${panel ? " sheet--panel" : ""}`;
     sheet.toggleAttribute("data-locked", locked);
     sheet.setAttribute("aria-labelledby", "sheet-title");
-    sheet.innerHTML = `<div class="sheet__head"><div><h1 id="sheet-title" tabindex="-1"${OT.embedded ? "" : " autofocus"}>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ""}</div>${locked ? "" : iconButton("x", "Close", { action: "close-sheet" })}</div><div class="sheet__body">${body}</div>${foot ? `<div class="sheet__foot">${foot}</div>` : ""}`;
+    sheet.innerHTML = `<div class="sheet__head"><div><h1 id="sheet-title" tabindex="-1">${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ""}</div>${locked ? "" : iconButton("x", "Close", { action: "close-sheet" })}</div><div class="sheet__body">${body}</div>${foot ? `<div class="sheet__foot">${foot}</div>` : ""}`;
     if (locked) {
       sheet.addEventListener("cancel", (event) => event.preventDefault());
       sheet.addEventListener(
@@ -196,6 +196,7 @@
     });
     document.body.append(sheet);
     sheet.showModal();
+    if (!OT.embedded) sheet.querySelector("h1").focus();
     addSheetStep();
     return sheet;
   }
@@ -268,9 +269,9 @@
   addEventListener("DOMContentLoaded", () => document.body.append(live));
   const announce = (message) => (live.textContent = message);
 
-  /** A short message. undo adds an Undo button. It waits while someone points at it or uses it. */
+  /** A short message. undo adds a button, with "Undo" on it unless label says something else. It waits while someone points at it or uses it. */
   let toastTimer;
-  function toast(message, undo) {
+  function toast(message, undo, label = "Undo") {
     const hide = () => {
       clearTimeout(toastTimer);
       const old = document.querySelector(".toast");
@@ -281,14 +282,14 @@
     hide();
     const element = document.createElement("div");
     element.className = "toast";
-    element.innerHTML = `${icon("check")}<span>${message}</span>${undo ? button("Undo", { kind: "text" }) : ""}${iconButton("x", "Close message")}`;
+    element.innerHTML = `${icon("check")}<span>${message}</span>${undo ? button(label, { kind: "text" }) : ""}${iconButton("x", "Close message")}`;
     const buttons = [...element.querySelectorAll("button")];
     buttons.at(-1).addEventListener("click", hide);
     if (undo)
       buttons[0].addEventListener("click", () => {
         hide();
         undo();
-        announce("Undone");
+        if (label === "Undo") announce("Undone");
       });
     const wait = () => {
       clearTimeout(toastTimer);
@@ -298,7 +299,8 @@
       element.addEventListener(type, () => clearTimeout(toastTimer));
     for (const type of ["pointerleave", "focusout"]) element.addEventListener(type, wait);
     document.body.append(element);
-    announce(element.querySelector("span").textContent + (undo ? ". Control Z to undo." : ""));
+    const spoken = element.querySelector("span").textContent.replace(/\.$/, "");
+    announce(undo ? `${spoken}. ${label}: Control Z.` : spoken);
     wait();
   }
   /* Undo is far away for the Tab key, so Control Z works too. */

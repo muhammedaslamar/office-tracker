@@ -1,12 +1,12 @@
 /* Checks the prototype in Chrome: npm run design:check [-- <folder for screenshots>]
-   Every scene and page, at six widths: script errors, sideways scrolling, touch target height below 1024 px
+   Every scene and page, at seven widths: script errors, sideways scrolling, touch target height below 1024 px
    and accessibility (axe). The two gallery pages skip the touch check, and All screens skips axe, because
    it only shows other screens in frames. */
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium } from "@playwright/test";
 
-const WIDTHS = [320, 360, 390, 768, 1024, 1440];
+const WIDTHS = [320, 360, 390, 720, 768, 1024, 1440];
 const PAGES = ["all-screens", "design-system"];
 const AT_ONCE = 8;
 const shots = process.argv[2];
@@ -35,6 +35,12 @@ function measure(isTouch) {
   const found = [];
   const width = document.documentElement.scrollWidth;
   if (width > innerWidth) found.push(`scrolls sideways (${width}px)`);
+  for (const table of document.querySelectorAll("#main table")) {
+    if (getComputedStyle(table.parentElement).overflowX === "auto") continue;
+    const over =
+      table.getBoundingClientRect().right - table.parentElement.getBoundingClientRect().right;
+    if (over > 1) found.push(`table is ${Math.round(over)}px wider than its card`);
+  }
   if (!isTouch) return found;
   const scope = document.querySelector("dialog[open]") ?? document.getElementById("main");
   for (const element of scope.querySelectorAll("button, a, select, input")) {

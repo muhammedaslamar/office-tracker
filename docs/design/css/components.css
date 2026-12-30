@@ -76,6 +76,11 @@ h3 {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+body > .sr-only {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
 .muted {
   color: var(--text-3);
 }
@@ -291,6 +296,19 @@ select.input {
 }
 .picker:not([data-text=""], :focus-within) .input {
   color: transparent;
+}
+/* The browser's own icon is heavier than ours. It stays on top, unseen, to open the picker. */
+.picker .input {
+  background: var(--surface) var(--picker-icon) no-repeat right 12px center / 16px;
+}
+.picker .input[type="time"] {
+  --picker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23596376' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E");
+}
+.picker .input[type="date"] {
+  --picker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23596376' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4M16 2v4M3 10h18'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3C/svg%3E");
+}
+.picker .input::-webkit-calendar-picker-indicator {
+  opacity: 0;
 }
 .field__hint {
   color: var(--text-3);
@@ -716,6 +734,19 @@ button.time:hover {
 .table :is(th, td):last-child {
   padding-right: var(--space-4);
 }
+/* Narrow tablets: closer columns, so a table fits its card. */
+@media (min-width: 700px) and (max-width: 767px) {
+  .table :is(th, td) {
+    padding-inline: 6px;
+  }
+  .table th button {
+    text-align: inherit;
+    white-space: normal;
+  }
+  .table th:not([aria-sort]) button .icon {
+    display: none;
+  }
+}
 .table .is-number {
   text-align: right;
 }
@@ -797,7 +828,11 @@ a.person:hover {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-2) 0 var(--space-4);
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: var(--space-4) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--surface);
 }
 .sheet__head .icon-button {
   margin-top: -10px;
@@ -809,7 +844,17 @@ a.person:hover {
 .sheet__body {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+/* The main button stays in view in a long sheet. */
+.sheet .sheet-action {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  background: var(--surface);
 }
 .sheet__foot {
   display: flex;

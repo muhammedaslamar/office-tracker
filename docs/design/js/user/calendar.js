@@ -24,7 +24,7 @@
     };
     return words[day.status] ?? ["", ""];
   }
-  function cell(day, { action, selected = false, withName = false }) {
+  function cell(day, { action, selected = false, withName = false, inTabOrder = true }) {
     const isToday = day.iso === OT.user.clock.today;
     const [short, long] = cellWords(day);
     const word =
@@ -39,7 +39,7 @@
       day.status === "cut" && `${day.late} min late`,
       day.edited && "edited later",
     ];
-    return `<button type="button" class="day day--${day.status}${selected ? " is-selected" : ""}"${isToday ? ' aria-current="date"' : ""}${ui.attributes(action, { iso: day.iso })}><span class="sr-only">${label.filter(Boolean).join(", ")}</span>${withName ? `<span class="day__name" aria-hidden="true">${rules.date(day.iso).slice(0, 3)}</span>` : ""}<span class="day__number" aria-hidden="true">${Number(day.iso.slice(8))}${day.edited ? `<span class="day__edited">${ui.icon("pencil", true)}</span>` : ""}</span><span class="day__word" aria-hidden="true">${word}</span></button>`;
+    return `<button type="button" class="day day--${day.status}${selected ? " is-selected" : ""}"${isToday ? ' aria-current="date"' : ""}${inTabOrder ? "" : ' tabindex="-1"'}${ui.attributes(action, { iso: day.iso })}><span class="sr-only">${label.filter(Boolean).join(", ")}</span>${withName ? `<span class="day__name" aria-hidden="true">${rules.date(day.iso).slice(0, 3)}</span>` : ""}<span class="day__number" aria-hidden="true">${Number(day.iso.slice(8))}${day.edited ? `<span class="day__edited">${ui.icon("pencil", true)}</span>` : ""}</span><span class="day__word" aria-hidden="true">${word}</span></button>`;
   }
 
   /* Day editor. draft holds what is typed, as strings from the inputs. */
@@ -124,7 +124,7 @@
       out:
         day.out == null || !day.shift
           ? ""
-          : next + (day.early ? `Left ${day.early} min early` : "Did not leave early"),
+          : next + (day.early ? `Left ${day.early} min early` : "Full time done"),
     };
   }
 
@@ -152,7 +152,7 @@
       start != null || out != null || saved
         ? ui.button("Clear this day", { kind: "text", action: "calendar-day-clear" })
         : "";
-    return `<div id="day-live" class="stack">${live(day, cut)}</div>${times}${leave}<div class="day-foot">${ui.button("Save", { kind: "primary", large: true, action: "calendar-day-save" })}${clear}</div>`;
+    return `<div id="day-live" class="stack">${live(day, cut)}</div>${times}${leave}<div class="day-foot sheet-action">${ui.button("Save", { kind: "primary", large: !wide.matches, action: "calendar-day-save" })}${clear}</div>`;
   }
 
   const editorBox = () => document.querySelector("[data-day-editor]");
@@ -184,11 +184,25 @@
       title: rules.date(iso, { long: true }),
       body: editorShell(),
       onClose: () => {
-        if (!editorBox()) draft = null;
+        if (editorBox()) return;
+        offerDraft();
+        draft = null;
       },
     });
     refresh();
     if (field) document.getElementById(`day-${field}`)?.focus();
+  }
+  /** Typed times that were left without saving can be opened again. */
+  function offerDraft() {
+    if (!draft || !isChanged()) return;
+    const old = { ...draft };
+    const reopen = () => {
+      if (wide.matches && location.hash === "#app-calendar") show(rules.monthOf(old.iso), old.iso);
+      else open(old.iso);
+      draft = old;
+      refresh({ redraw: true });
+    };
+    ui.toast(`Changes to ${rules.date(old.iso)} were not saved`, reopen, "Edit again");
   }
   OT.dayEditor = { open, cell };
 
@@ -252,8 +266,17 @@
     const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
       .map((name) => `<span>${name}</span>`)
       .join("");
+    /* One stop for the Tab key. Arrow keys move between days. */
+    const { today } = OT.user.clock;
+    const stop = selected ?? (rules.monthOf(today) === summary.month ? today : summary.days[0].iso);
     const days = summary.days
-      .map((day) => cell(day, { action: "calendar-open", selected: day.iso === selected }))
+      .map((day) =>
+        cell(day, {
+          action: "calendar-open",
+          selected: day.iso === selected,
+          inTabOrder: day.iso === stop,
+        }),
+      )
       .join("");
     const key = keyItems(summary.days);
     return `<section class="card calendar__month" aria-label="Days"><div class="calendar__names" aria-hidden="true">${names}</div><div class="calendar__grid">${blank.repeat(before)}${days}${blank.repeat(after)}</div>${key.length ? `<ul class="calendar__key" aria-label="What the marks mean">${key.map(([text, isShort]) => `<li${isShort ? ' class="is-short"' : ""}>${text}</li>`).join("")}</ul>` : ""}</section>`;
@@ -302,6 +325,7 @@
     "calendar-first": () => show(rules.monthOf(OT.user.me.joined)),
     "calendar-open": (element) => {
       if (!wide.matches) return open(element.dataset.iso);
+      if (draft?.iso !== element.dataset.iso) offerDraft();
       show(shownMonth(), element.dataset.iso);
       document.getElementById("panel-title").focus({ preventScroll: true });
     },
@@ -316,12 +340,14 @@
     "calendar-day-save": () => {
       const { iso } = draft;
       const { entry } = readDraft();
+      draft = null;
       tools.change(`${rules.date(iso)} saved`, (me) => tools.setEntry(me, iso, entry), {
         fallback: afterSave(iso),
       });
     },
     "calendar-day-clear": () => {
       const { iso } = draft;
+      draft = null;
       tools.change(`${rules.date(iso)} cleared`, (me) => tools.setEntry(me, iso, {}), {
         short: "Cleared",
         fallback: afterSave(iso),
@@ -329,6 +355,22 @@
     },
   });
 
+  document.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+    const day = step && event.target.closest(".calendar__grid .day");
+    if (!day) return;
+    event.preventDefault();
+    const next = document.querySelector(
+      `.calendar__grid [data-iso="${rules.addDays(day.dataset.iso, step)}"]`,
+    );
+    if (!next) return;
+    for (const cellButton of document.querySelectorAll(
+      '.calendar__grid [tabindex="0"], .calendar__grid .day:not([tabindex])',
+    ))
+      cellButton.tabIndex = -1;
+    next.tabIndex = 0;
+    next.focus();
+  });
   addEventListener("hashchange", () => {
     if (location.hash !== "#app-calendar") Object.assign(view, { month: null, selected: null });
   });

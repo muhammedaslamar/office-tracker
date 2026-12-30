@@ -142,7 +142,7 @@
       });
       total -= largest.late;
     }
-    return { cuts, used: total };
+    return { cuts: cuts.map((cut) => ({ ...cut, used: total })), used: total };
   }
 
   function month(person, monthKey, clock) {

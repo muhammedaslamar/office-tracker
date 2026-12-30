@@ -9,7 +9,6 @@ body:has(.toast) .user-page {
 }
 .calendar-head p {
   flex: 1 0 100%;
-  margin-top: calc(-1 * var(--space-2));
 }
 .link {
   color: var(--brand);
@@ -324,6 +323,9 @@ body:has(.toast) .user-page {
   display: grid;
   gap: var(--space-2);
 }
+.day-foot .button--text {
+  color: var(--text-2);
+}
 .leave-foot {
   display: flex;
   gap: var(--space-2);
@@ -514,6 +516,13 @@ body:has(.toast) .user-page {
 .report-table thead th:last-child {
   border-top-right-radius: var(--radius-large);
 }
+@media (max-width: 767px) {
+  .report-table .report-edited {
+    display: block;
+    margin-left: 0;
+    font-size: var(--text-12);
+  }
+}
 .report-edited {
   margin-left: var(--space-3);
   color: var(--text-3);
@@ -599,11 +608,12 @@ legend.field__label {
 .shift-day__times .input {
   padding-right: var(--space-2);
 }
-/* No room for the clock icon beside the time. The field still opens the picker or takes typing. */
-@media (max-width: 379px) {
-  .shift-day__times .input::-webkit-calendar-picker-indicator {
-    display: none;
-  }
+/* Many fields together: no icons. The field still opens the picker or takes typing. */
+.shift-day__times .input {
+  background-image: none;
+}
+.shift-day__times .input::-webkit-calendar-picker-indicator {
+  display: none;
 }
 .shift-day__note {
   grid-column: 1 / -1;
@@ -812,11 +822,6 @@ legend.field__label {
   .home__side {
     gap: var(--space-5);
   }
-  .user-page--home {
-    --aside: 340px;
-    max-width: 1040px;
-    margin: 0;
-  }
   .home__leave {
     display: none;
   }
@@ -885,7 +890,7 @@ legend.field__label {
 }
 
 @media (min-width: 1200px) {
-  .user-page:not(.user-page--home) {
+  .user-page {
     --aside: 372px;
   }
   .today__act:has(.button) {

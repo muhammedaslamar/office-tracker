@@ -145,7 +145,12 @@
     input.addEventListener("input", () => {
       confirm.disabled = input.value.trim() !== person.username;
     });
-    input.addEventListener("keydown", (event) => event.key === "Enter" && confirm.click());
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      /* Focus moves to a row button, which must not get the same key press. */
+      event.preventDefault();
+      confirm.click();
+    });
   }
   function deletePerson(id) {
     const person = parts.findPerson(id);

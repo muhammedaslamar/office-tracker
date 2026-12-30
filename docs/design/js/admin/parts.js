@@ -136,6 +136,11 @@
     if (text) input.setAttribute("aria-invalid", "true");
     const error = document.getElementById(`${input.id}-error`);
     if (error.textContent !== text) error.textContent = text;
+    /* Results of other dates must not stay beside a wrong date. */
+    const page = input.closest(".admin-page");
+    const isWrong = Boolean(page.querySelector(".period-dates .field--error"));
+    page.toggleAttribute("data-wrong-dates", isWrong);
+    page.querySelector('[data-action$="-download"]').disabled = isWrong;
   }
   function checkDates(input) {
     const [from, to] = input.closest(".period-dates").querySelectorAll("input");
@@ -146,7 +151,10 @@
     if (!isAllowed(from) || !isAllowed(to)) return {};
     if (from.value > to.value)
       return {
-        error: input === from ? "After the end date" : "Before the start date",
+        error:
+          input === from
+            ? `Must be on or before ${rules.shortDate(to.value)}`
+            : `Must be on or after ${rules.shortDate(from.value)}`,
       };
     return { period: { month: null, from: from.value, to: to.value } };
   }

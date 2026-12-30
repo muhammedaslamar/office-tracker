@@ -30,6 +30,25 @@ From the native direction came the person panel in admin, opened by selecting a 
 
 A row of initials that showed who arrived when was removed, because it was slow to understand.
 
+## Reviews
+
+New reviewers, who had not seen the earlier work, tested the finished prototype twice.
+
+| Review                  | Round 1 | Round 2 |
+| ----------------------- | ------- | ------- |
+| Design director (of 50) | 40      | 42      |
+| First-time user (of 30) | 24      | 24.5    |
+
+The reviewers were AI agents, not real users. Everything marked "must fix" was fixed after each round.
+Examples: a double tap no longer punches out, Back closes an open sheet, a code that is shown once cannot be
+lost, and dates can be typed with the keyboard.
+
+Known limits:
+
+- Real phones, real screen readers, Safari and Firefox were not tested.
+- With text enlarged to 200% (text only, not page zoom), some phone screens scroll sideways.
+- Selected choices keep a dark outline, so that they are clear to people with low vision.
+
 ## Rules
 
 1. One main button on each screen.

@@ -105,7 +105,7 @@
     const gap = Math.ceil(all.length / 20);
     const isPeak = (day, index) =>
       all
-        .slice(Math.max(0, index - gap), index + gap + 1)
+        .slice(Math.max(0, index - gap + 1), index + gap)
         .every((other) => other === day || other.late < day.late);
     const step = Math.ceil(all.length / (all.length > 31 ? 4 : 5));
     const bar = (day, index) => {
@@ -162,6 +162,7 @@
     return [...weeks].map(([monday, list]) => ({
       title: `${rules.shortDate(monday < joined ? joined : monday)} to ${rules.shortDate(rules.addDays(monday, 6))}`,
       late: list.reduce((sum, day) => sum + day.late, 0),
+      cut: list.reduce((sum, day) => sum + (day.status === "cut" ? day.late : 0), 0),
       rows: rowsOf(list),
     }));
   }
@@ -194,7 +195,7 @@
     const body = list
       .map(
         (group) =>
-          `<tbody>${group.title ? `<tr class="is-week"><th scope="rowgroup" colspan="5">${group.title}${group.late ? `<span class="muted">, ${group.late} min late</span>` : ""}</th></tr>` : ""}${group.rows.map(row).join("")}</tbody>`,
+          `<tbody>${group.title ? `<tr class="is-week"><th scope="rowgroup" colspan="5">${group.title}${group.late ? `<span class="muted">, ${group.late} min late${group.cut ? `, ${group.cut} min removed by a cut` : ""}</span>` : ""}</th></tr>` : ""}${group.rows.map(row).join("")}</tbody>`,
       )
       .join("");
     return `<div class="card report-table"><table class="table">${ui.tableHead(columns, view.sort, "reports-sort")}${body}</table></div>`;

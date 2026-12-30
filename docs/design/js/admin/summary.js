@@ -59,10 +59,10 @@
     const items = [
       [rows.length, rows.length === 1 ? "person" : "people"],
       [sum(values.used), "late minutes used"],
-      [sum(values.lateDays), "late days"],
-      [sum(values.leaveDays), "leave days"],
+      [sum(values.lateDays), sum(values.lateDays) === 1 ? "late day" : "late days"],
+      [sum(values.leaveDays), sum(values.leaveDays) === 1 ? "leave day" : "leave days"],
       [sum(values.missing), "with no punch-out"],
-      [sum(values.cuts), "half-day cuts"],
+      [sum(values.cuts), sum(values.cuts) === 1 ? "half-day cut" : "half-day cuts"],
     ];
     return `<ul class="totals" aria-label="Totals">${items.map(([count, label]) => `<li><b>${count}</b> ${label}</li>`).join("")}</ul>`;
   }
