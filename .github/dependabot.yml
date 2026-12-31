@@ -7,6 +7,13 @@ updates:
     groups:
       small-updates:
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint works only with TypeScript below 6.1.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # The types must match the Node version in .nvmrc.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
