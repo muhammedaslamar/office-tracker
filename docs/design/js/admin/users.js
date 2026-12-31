@@ -123,7 +123,8 @@
     });
   }
   function showPassword(person) {
-    const password = `SAMPLE-PASS-${Math.floor(1000 + Math.random() * 9000)}`;
+    /* Always the same one: the prototype has no real accounts. */
+    const password = "SAMPLE-PASS-4821";
     ui.openSheet({
       locked: true,
       title: `Temporary password for ${ui.escape(person.name)}`,

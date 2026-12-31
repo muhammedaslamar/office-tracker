@@ -16,6 +16,7 @@ times are made up.
 | Engine of Safari (WebKitGTK 2.52), phone width                                               | The same 15 steps work                                                                                       |
 | Excel files, compared with the screen                                                        | Same numbers, real dates and times, no formulas                                                              |
 | Speed and page quality (Lighthouse 13.9, slow phone setting, production build on a computer) | Login, Home, Calendar, Reports and admin Today: speed 99 to 100, accessibility 97 to 100, best practices 100 |
+| Security scan by GitHub (CodeQL), every code file                                            | Nothing found in the app. Two findings in the files of the design prototype are fixed                        |
 | Same design as the prototype                                                                 | Compared at 390 and 1440 pixels, and looked at on a tablet size                                              |
 
 Cases A1 to D6 pass. The browser was Chrome on Linux, with the production build and the clock at 9:41 am on Wednesday

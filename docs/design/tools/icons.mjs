@@ -11,7 +11,7 @@ ellipsis log-out log-in calendar-plus calendar-x copy key-round user-x user-chec
 const folder = process.argv[2];
 const icons = NAMES.map((name) => {
   const svg = readFileSync(`${folder}/${name}.svg`, "utf8");
-  const shapes = svg.replace(/<!--[\s\S]*?-->/g, "").replace(/<\/?svg[^>]*>/g, "");
+  const [, shapes] = svg.match(/<svg[^>]*>([\s\S]*)<\/svg>/);
   return [name, shapes.replace(/\s*\n\s*/g, "").trim()];
 });
 
